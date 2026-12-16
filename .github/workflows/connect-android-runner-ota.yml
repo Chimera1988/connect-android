@@ -1,4 +1,4 @@
-name: Connect Android | Install runner OTA sources
+name: Connect Android | Install Tetris OTA sources
 on:
   push:
     branches: [main]
@@ -24,549 +24,689 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: native/package-lock.json
-      - name: Apply exact web runner patch
+      - name: Apply exact offline Tetris patch
         env:
           CONNECT_RUNNER_PATCH: |2
             diff --git a/native/PARITY_SOURCE_LOCK.json b/native/PARITY_SOURCE_LOCK.json
-            index 3313721..52830e1 100644
+            index 52830e1fde6fb88dfbc26bcff80d63ac3bb92655..863789a4c9e77c3f9188c537127fc0c6ff40d303 100644
             --- a/native/PARITY_SOURCE_LOCK.json
             +++ b/native/PARITY_SOURCE_LOCK.json
             @@ -218,7 +218,7 @@
                  "web/components/ConnectProfileMedia.tsx": "1036c5339edb27dcb1430424613ef2d939974365b58a909ae3853b14b1610082",
                  "web/components/ConnectPushGuardian.tsx": "9556e6c438e0ef1eae4dfc260e11778075c06dd24b02f28f49d42b0754f2f8a7",
                  "web/components/ConnectRecordingBar.tsx": "4603cc7a5090d6ef18b673f948d2ad15d0981248270327a4fc5b0c1549f680c6",
-            -    "web/components/ConnectSonicRunner.tsx": "1fd547e56f99d39e6752acc6ca577af1cb2ee3ee7a5168a1b497587028a0b11a",
-            +    "web/components/ConnectSonicRunner.tsx": "eacb509aa275a38bc068f92571085df7253e217683f00e0aa99d34c1f338fd69",
+            -    "web/components/ConnectSonicRunner.tsx": "eacb509aa275a38bc068f92571085df7253e217683f00e0aa99d34c1f338fd69",
+            +    "web/components/ConnectSonicRunner.tsx": "f37d1d65986609074f9e2f27c6e900d5fa45f1a8b0f18b41a397a18dc523a9b4",
                  "web/components/ConnectSplashScreen.tsx": "c445b84d86b8cf46eb1e1b5eed4af21e25ad2977c9afcbb51c7348d400a337f8",
                  "web/components/ConnectUiCoordinator.tsx": "25cada3209eae2a037856cde9a5b80fc335a2703790ff7329184657985fcb40e",
                  "web/components/ConnectWebPushDiagnostics.tsx": "334067493bb2639620234de2a7b17638b6d83cfe4445f8b4fda01a2111ed8632",
-            @@ -415,6 +415,11 @@
-                 "tests/logout-notifications.test.cjs": "ad7e24b7527fc9434d8f10865aad4702bbcfaf65b4139f3823ff574f7e04d0f3",
-                 "tests/connect-ota-progress-20261119.test.cjs": "b636b6c583f6409e0ab1b68c4ba9eb47a9937ac20413f8d77b95214521668131",
+            @@ -417,9 +417,18 @@
                  "src/ConnectOtaNetwork.ts": "6b68e76f5c551d1e7bc520b09b3c87a3ad3c272b04e3ea70c52a0780ebde6646",
-            -    "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3"
-            +    "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3",
-            +    "web/components/runner-heroes.ts": "733bbd9eb30cfc75a2a1078a2c5a87ee6e561aa5c9f0b37979d90f82d46b1924",
-            +    "tests/sonic-runner-ota.test.cjs": "83b85575238e974f48db6722098059b45504657ca359b7ce22a151bfb9e13dec"
-            +  },
-            +  "scopedPwaSources": {
-            +    "runner": "9ef049d216414daa0e6100d842a10a982519eff6"
+                 "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3",
+                 "web/components/runner-heroes.ts": "733bbd9eb30cfc75a2a1078a2c5a87ee6e561aa5c9f0b37979d90f82d46b1924",
+            -    "tests/sonic-runner-ota.test.cjs": "83b85575238e974f48db6722098059b45504657ca359b7ce22a151bfb9e13dec"
+            +    "tests/sonic-runner-ota.test.cjs": "f29e90d7da5e41c57a48f9f631f0a9c6660baffc2878d588797567d68873410f",
+            +    "tests/tetris-ota-browser.test.cjs": "dbe3fd6c6d252cdf7d687de16a56702a006ce6010a8beb095135e9b8393e574f",
+            +    "web/components/ConnectMineTetris.tsx": "bfd1004b5a175f3bedc36dd6f58de22c2f33c8401abbdca53d5996d2af37812c",
+            +    "web/components/mine-tetris/board.html": "b24e2541614813609fa524a487ecc745f07dd678aca0f4c3310794793dcca679",
+            +    "web/components/mine-tetris/engine.mjs": "14e181aecd551c44b0a607aa906d81d15416b3ee75be8db8d0ceee808d51a882",
+            +    "web/components/mine-tetris/game.d.mts": "97f242800a210da57be0e26876135f39bbe36887438594b37eb6ebe5b229975e",
+            +    "web/components/mine-tetris/game.mjs": "75ddb6d62cdf516f098ac9124065af03d2c327a43a634ccc861f80ec19a61552",
+            +    "web/components/mine-tetris/stone.svg": "4357444012bc3541cff5f2cf4201fc8686b634c31635e05f7f879815d7c59f35",
+            +    "web/components/mine-tetris/style.css": "c80ca512769251c126bc6a9189e53c557d4ef8ac160c2aa78430b053899e60c3"
+               },
+               "scopedPwaSources": {
+            -    "runner": "9ef049d216414daa0e6100d842a10a982519eff6"
+            +    "runner": "9ef049d216414daa0e6100d842a10a982519eff6",
+            +    "tetris": "5ddeac47c499e91e48eb580440dd70fe9913c6e9"
                }
              }
             diff --git a/native/tests/sonic-runner-ota.test.cjs b/native/tests/sonic-runner-ota.test.cjs
-            new file mode 100644
-            index 0000000..e9c6a25
-            --- /dev/null
+            index e9c6a2517f4a2868d04656d9c532f17ef3fa6f83..578a13a2cc66a22bf1d85f19afb6934976ef1784 100644
+            --- a/native/tests/sonic-runner-ota.test.cjs
             +++ b/native/tests/sonic-runner-ota.test.cjs
-            @@ -0,0 +1,124 @@
+            @@ -49,6 +49,7 @@ if (require.main === module) test('Android WebView UI → choose any hero → pl
+                 await page.addInitScript(() => localStorage.setItem('connect-sonic-runner-best-v1', '7110'));
+                 await page.goto('http://runner.test/');
+                 await page.getByRole('button', { name: /Если скучно/ }).tap();
+            +    await page.getByRole('button', { name: /^Соник/ }).tap();
+                 const picker = page.getByRole('heading', { name: 'Выбери героя' });
+                 await picker.waitFor({ timeout: 3500 });
+                 assert.equal(await page.locator('.connect-runner-frame canvas').count(), 0);
+            diff --git a/native/tests/tetris-ota-browser.test.cjs b/native/tests/tetris-ota-browser.test.cjs
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..70025e160e421c295dda3a5f349b675a04e51f1e
+            --- /dev/null
+            +++ b/native/tests/tetris-ota-browser.test.cjs
+            @@ -0,0 +1,92 @@
             +const assert = require('node:assert/strict');
             +const fs = require('node:fs');
             +const path = require('node:path');
             +const test = require('node:test');
-            +const ts = require('typescript');
             +const { chromium } = require('playwright-core');
-            +const root = path.join(__dirname, '..');
             +
-            +function runnerFixture() {
-            +  const sources = {};
-            +  for (const [id, file] of Object.entries({
-            +    react: 'react/cjs/react.production.js',
-            +    'react/jsx-runtime': 'react/cjs/react-jsx-runtime.production.js',
-            +    'react-dom': 'react-dom/cjs/react-dom.production.js',
-            +    'react-dom/client': 'react-dom/cjs/react-dom-client.production.js',
-            +    scheduler: 'scheduler/cjs/scheduler.production.js',
-            +  })) sources[id] = fs.readFileSync(path.join(root, 'node_modules', file), 'utf8');
-            +  for (const [id, name] of [['runner', 'ConnectSonicRunner'], ['./runner-heroes', 'runner-heroes']]) {
-            +    const file = path.join(root, 'web', 'components', name + (id === 'runner' ? '.tsx' : '.ts'));
-            +    if (fs.existsSync(file)) sources[id] = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-            +      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-            +    }).outputText;
-            +    if (id === 'runner') sources[id] += '\nmodule.exports.renderScene = drawScene; module.exports.createGame = newGame;';
-            +  }
-            +  return `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            +  <style>body{margin:0}.connect-app{--bg:#0d141e;--text:#fff;--muted:#aab8ca;--accent:#007cec;--wave-secondary:#246ea8}.main-view{height:100dvh;position:relative}*,*::before,*::after{box-sizing:border-box}</style>
-            +  <div class="connect-app"><div class="main-view"><div class="settings-content"><div class="settings-menu"></div></div></div></div><div id="mount"></div>
-            +  <script>
-            +    const modules = {${Object.entries(sources).map(([id, source]) => JSON.stringify(id) + ':(require,module,exports)=>{\n' + source + '\n}').join(',')}};
-            +    const cache = {};
-            +    function load(id) { if (!cache[id]) { const module = cache[id] = {exports:{}}; modules[id](load,module,module.exports); } return cache[id].exports; }
-            +    window.renderRunnerScene = (canvas, score) => {
-            +      const {renderScene, createGame} = load('runner');
-            +      const game = {...createGame(), score};
-            +      game.rings = [{x: 177, y: 306, taken: false, id: 1}];
-            +      renderScene(canvas.getContext('2d'), canvas.width, canvas.height, game, 'running', 'sonic');
-            +    };
-            +    load('react-dom/client').createRoot(document.getElementById('mount')).render(load('react').createElement(load('runner').default));
-            +  </script></html>`;
-            +}
-            +module.exports = runnerFixture;
-            +if (require.main === module) test('Android WebView UI → choose any hero → play → change hero', { timeout: 45000 }, async () => {
-            +  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+            +test('packaged Android WebView plays Tetris offline and preserves the game when expanded', { timeout: 30000 }, async () => {
+            +  const built = fs.readFileSync(path.join(__dirname, '../web/dist/index.html'), 'utf8');
+            +  assert.match(built, /frame-src 'none'/, 'the shipped WebView CSP remains intact');
+            +  const html = built.replace('</head>','<style>#root{display:none}</style></head>').replace('<div id="root">', '<section class="connect-app"><div class="main-view"><div class="settings-content"><div class="settings-menu"></div></div></div><nav class="bottom-nav" aria-label="Основная навигация">Настройки</nav></section><div id="root">');
+            +  assert.notEqual(html,built);
+            +  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
             +  try {
-            +    const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-            +    const errors = [];
+            +    const page = await browser.newPage({viewport:{width:360,height:720},hasTouch:true,isMobile:true});
+            +    const requests=[], commands=[], errors=[];
             +    page.on('pageerror', e => errors.push(e.message));
-            +    await page.route('http://runner.test/', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: runnerFixture() }));
-            +    await page.addInitScript(() => localStorage.setItem('connect-sonic-runner-best-v1', '7110'));
-            +    await page.goto('http://runner.test/');
-            +    await page.getByRole('button', { name: /Если скучно/ }).tap();
-            +    const picker = page.getByRole('heading', { name: 'Выбери героя' });
-            +    await picker.waitFor({ timeout: 3500 });
-            +    assert.equal(await page.locator('.connect-runner-frame canvas').count(), 0);
-            +    const portraits = new Set(await page.locator('.connect-runner-hero canvas').evaluateAll(canvases => canvases.map(c => c.toDataURL())));
-            +    assert.equal(portraits.size, 5, 'each hero must have a distinct pixel sprite');
-            +    const colors = {
-            +      'Соник': [20, 104, 234], 'Тейлз': [251, 164, 55], 'Наклз': [235, 64, 84],
-            +      'Шедоу': [51, 52, 75], 'Эми Роуз': [243, 120, 185],
-            +    };
-            +    for (const name of ['Соник', 'Тейлз', 'Наклз', 'Шедоу', 'Эми Роуз']) {
-            +      const choice = page.getByRole('button', { name, exact: true });
-            +      await choice.tap();
-            +      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
-            +      await page.getByRole('button', { name: /Играть/ }).tap();
-            +      assert.equal(await picker.count(), 0);
-            +      assert.equal(await page.getByText('7110', { exact: true }).count(), 1);
-            +      const canvas = page.getByLabel('Игровое поле: ' + name + '. Нажмите, чтобы прыгнуть.');
-            +      await canvas.waitFor();
-            +      await page.waitForFunction(expected => {
-            +        const c = document.querySelector('.connect-runner-frame canvas');
-            +        if (!c) return false;
-            +        const scale = Math.min(window.devicePixelRatio || 1, 2);
-            +        const ground = c.height - 59 * scale;
-            +        const pixels = c.getContext('2d').getImageData(57 * scale, ground - 58 * scale, 54 * scale, 58 * scale).data;
-            +        for (let i = 0; i < pixels.length; i += 4) {
-            +          if (pixels[i + 3] === 255 && expected.every((channel, j) => Math.abs(channel - pixels[i + j]) < 22)) return true;
-            +        }
-            +        return false;
-            +      }, colors[name], { timeout: 3500 });
-            +      await page.getByRole('button', { name: /Начать/ }).tap();
-            +      await page.getByRole('button', { name: /Прыжок/ }).waitFor();
-            +      await canvas.tap();
-            +      await page.getByRole('button', { name: 'Сменить героя' }).tap();
-            +      await picker.waitFor();
-            +    }
-            +    await page.getByRole('button', { name: 'Закрыть' }).tap();
-            +    assert.equal(await picker.count(), 0);
-            +    assert.deepEqual(errors, []);
-            +  } finally { await browser.close(); }
-            +});
-            +
-            +if (require.main === module) test('Android runner lighting blends continuously from day to night and back by score', async () => {
-            +  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
-            +  try {
-            +    const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
-            +    await page.setContent(runnerFixture());
-            +    const frames = await page.evaluate(() => {
-            +      const canvas = document.createElement('canvas');
-            +      canvas.width = 320; canvas.height = 420;
-            +      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            +      const rgb = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
-            +      return Array.from({length: 42}, (_, i) => i * 250).map(score => {
-            +        window.renderRunnerScene(canvas, score);
-            +        return { sky: rgb(3, 10), grass: rgb(3, 358), ring: rgb(176, 296) };
-            +      });
+            +    await page.exposeFunction('recordCommand', command => commands.push(command));
+            +    await page.addInitScript(() => {
+            +      window.__CONNECT_NONCE__='test-webview';
+            +      window.ReactNativeWebView={postMessage(text) {
+            +        const {id,command}=JSON.parse(text);
+            +        void window.recordCommand(command);
+            +        queueMicrotask(() => window.__connectReceive('response',{id,ok:true,result:{}}));
+            +      }};
+            +      localStorage.setItem('mine-demo-best-1','29');
             +    });
-            +    const [day, night, nextDay] = [frames[0], frames[20], frames[40]];
-            +    const light = rgb => rgb[0] + rgb[1] + rgb[2];
-            +    assert.ok(light(day.sky) - light(night.sky) > 250, 'the sky is visibly dark by 5000 points');
-            +    assert.ok(light(day.grass) - light(night.grass) > 100, 'the scenery darkens, not just the sky');
-            +    assert.deepEqual(nextDay, day, 'the scene returns to its starting daylight at 10000');
-            +    assert.deepEqual(frames[41], frames[1], 'day and night repeat on a longer run');
-            +    for (const [offset, frame] of frames.slice(1).entries()) {
-            +      for (const layer of ['sky', 'grass']) {
-            +        assert.ok(frame[layer].every((v, j) => Math.abs(v - frames[offset][layer][j]) < 26),
-            +          'lighting should not snap between neighboring scores');
-            +      }
-            +    }
-            +    assert.ok(new Set(frames.slice(0, 21).map(frame => frame.sky.join(','))).size >= 15, 'many dusk shades appear during the fade');
-            +    assert.deepEqual(night.ring, day.ring, 'the gold ring is not dimmed with the background');
-            +    assert.ok(day.ring[0] >= 240 && day.ring[1] >= 200, 'the sampled pixel belongs to the gold ring');
+            +    await page.route('**/*', route => {
+            +      if(route.request().isNavigationRequest() && route.request().url()==='http://localhost:8775/')
+            +        return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+            +      const url=route.request().url();
+            +      if(/mine-tetris|game\.mjs|engine\.mjs|stone\.svg/.test(url))requests.push(url);
+            +      return route.abort();
+            +    });
+            +    await page.goto('http://localhost:8775/');
+            +    await page.getByRole('button',{name:/Если скучно/}).tap({timeout:5000});
+            +    const card=page.getByRole('button',{name:/^Тетрис в шахте/});
+            +    assert.ok(await card.isVisible(),'Android settings contains the Tetris choice');
+            +    await page.evaluate(() => { const values=[.99,.99,0,.25,.99,.99]; let i=0; Math.random=()=>values[i++%values.length]; });
+            +    await card.tap();
+            +    assert.equal(await page.locator('iframe').count(),0);
+            +    const start=page.getByRole('button',{name:'Играть',exact:true});
+            +    await start.tap();
+            +    const canvas=page.locator('#board');
+            +    const before=await canvas.boundingBox();
+            +    assert.ok(before);
+            +    const texture=await canvas.evaluate(c=>{
+            +      const ctx=c.getContext('2d');
+            +      return [4,12].map(y=>Array.from(ctx.getImageData(4*24+11,y,1,1).data));
+            +    });
+            +    assert.ok(texture[0][1]>texture[0][0] && texture[1][0]>texture[1][1]+20,'the first piece is grass-topped brown earth');
+            +    const col=()=>canvas.evaluate(c=>{
+            +      const d=c.getContext('2d').getImageData(0,0,240,480).data;
+            +      for(let x=0;x<10;x++)for(let y=0;y<4;y++)if(d[((y*24+12)*240+x*24+12)*4]>45)return x;
+            +      return -1;
+            +    });
+            +    const first=await col();
+            +    const cdp=await page.context().newCDPSession(page);
+            +    const drag=async dx=>{
+            +      const p=i=>[{x:before.x+before.width/2+dx*i/4,y:before.y+before.height/2,id:1}];
+            +      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:p(0)});
+            +      for(let i=1;i<=4;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:p(i)});
+            +      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+            +    };
+            +    await drag(before.width*.24);
+            +    assert.equal(await col(),first+2);
+            +    await drag(-before.width*.24);
+            +    assert.equal(await col(),first);
+            +    await cdp.detach();
+            +    await page.getByRole('button',{name:'Сброс',exact:true}).tap();
+            +    const score=await page.locator('#score').innerText();
+            +    assert.ok(Number(score)>29);
+            +    const dock=page.getByRole('navigation',{name:'Основная навигация'});
+            +    const expand=page.getByRole('button',{name:'На весь экран',exact:true});
+            +    assert.equal(await dock.isVisible(),true);
+            +    await expand.tap();
+            +    assert.equal(await dock.isVisible(),false);
+            +    await page.waitForFunction(h=>document.querySelector('.connect-native-mine-tetris').shadowRoot.querySelector('#board').getBoundingClientRect().height>h,before.height);
+            +    assert.equal(await page.locator('#score').innerText(),score);
+            +    assert.ok(await page.getByRole('button',{name:'Сброс',exact:true}).evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+            +    await page.evaluate(()=>window.dispatchEvent(new Event('connect:android-back')));
+            +    await expand.waitFor();
+            +    assert.equal(await page.locator('#score').innerText(),score);
+            +    await page.evaluate(()=>window.dispatchEvent(new Event('connect:android-back')));
+            +    await card.waitFor();
+            +    await card.tap();
+            +    assert.equal(await page.locator('#best').innerText(),score);
+            +    assert.equal(await page.locator('#score').innerText(),'0');
+            +    assert.deepEqual(requests,[]);
+            +    assert.deepEqual(errors,[]);
+            +    assert.ok(commands.includes('bridge:ready'));
             +  } finally { await browser.close(); }
             +});
+            diff --git a/native/web/components/ConnectMineTetris.tsx b/native/web/components/ConnectMineTetris.tsx
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..8e0ecabab950c3ad7409f0f36e2df07318a44b82
+            --- /dev/null
+            +++ b/native/web/components/ConnectMineTetris.tsx
+            @@ -0,0 +1,33 @@
+            +/// <reference types="vite/client" />
+            +import {useEffect,useRef} from 'react';
+            +import {mountTetris} from './mine-tetris/game.mjs';
+            +import board from './mine-tetris/board.html?raw';
+            +import styles from './mine-tetris/style.css?raw';
+            +import stone from './mine-tetris/stone.svg?inline';
+            +
+            +// A local shadow tree keeps the game's styles isolated without iframe navigation.
+            +export default function ConnectMineTetris(){
+            + const ref=useRef<HTMLDivElement>(null);
+            + useEffect(()=>{
+            +  const host=ref.current!;
+            +  const root=host.shadowRoot??host.attachShadow({mode:'open'});
+            +  const style=document.createElement('style');
+            +  style.textContent=styles.replace('url(stone.svg)',()=>`url("${stone}")`);
+            +  const template=document.createElement('template');
+            +  template.innerHTML=board;
+            +  root.append(style,template.content.cloneNode(true));
+            +  const fit=()=>{
+            +   const height=host.clientHeight;
+            +   const compact=height<=570;
+            +   host.toggleAttribute('data-compact',compact);
+            +   const overhead=compact?202:244;
+            +   host.style.setProperty('--board-w',`${Math.min(host.clientWidth*.67,260,Math.max(78,(height-overhead)/2))}px`);
+            +  };
+            +  fit();
+            +  const resize=new ResizeObserver(fit);
+            +  resize.observe(host);
+            +  const dispose=mountTetris(root);
+            +  return ()=>{dispose();resize.disconnect();root.textContent='';};
+            + },[]);
+            + return <div ref={ref} className="connect-native-mine-tetris"/>;
+            +}
             diff --git a/native/web/components/ConnectSonicRunner.tsx b/native/web/components/ConnectSonicRunner.tsx
-            index 6a4e6b0..2a2d4e6 100644
+            index 2a2d4e6d652a6b0b20274d4982e141d4fbffdfce..4d61b348bef174fedc23dc9ffd7ecd8f609a78fe 100644
             --- a/native/web/components/ConnectSonicRunner.tsx
             +++ b/native/web/components/ConnectSonicRunner.tsx
-            @@ -2,6 +2,7 @@
+            @@ -1,9 +1,11 @@
+             'use client';
              
-             import { useCallback, useEffect, useRef, useState } from 'react';
+            -import { useCallback, useEffect, useRef, useState } from 'react';
+            +import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
              import { createPortal } from 'react-dom';
-            +import { drawGuestHero, HEROES, type HeroId } from './runner-heroes';
+             import { drawGuestHero, HEROES, type HeroId } from './runner-heroes';
              
+            +const MineTetris = lazy(() => import('./ConnectMineTetris'));
+            +
              /**
               * A self-contained retro Sonic-themed jump runner for Connect.
-            @@ -86,6 +87,22 @@ function sonic(ctx: CanvasRenderingContext2D, x: number, ground: number, jumpOff
-               ctx.restore();
-             }
-             
-            +function drawHero(ctx: CanvasRenderingContext2D, hero: HeroId, x: number, ground: number, offset: number, tick: number) {
-            +  if (hero === 'sonic') sonic(ctx, x, ground, offset, tick);
-            +  else drawGuestHero(ctx, hero, x, ground, offset, tick);
-            +}
-            +
-            +function HeroPortrait({ hero }: { hero: HeroId }) {
-            +  const ref = useRef<HTMLCanvasElement>(null);
-            +  useEffect(() => {
-            +    const ctx = ref.current?.getContext('2d');
-            +    if (!ctx) return;
-            +    ctx.clearRect(0, 0, 64, 64);
-            +    drawHero(ctx, hero, 7, 60, 0, 0);
-            +  }, [hero]);
-            +  return <canvas ref={ref} width={64} height={64} aria-hidden="true" />;
-            +}
-            +
-             // Low Buzz Bombers must be jumped; high ones are safe to run underneath.
-             // A tiny hover movement is shared by drawing and collision detection.
-             function enemyAltitude(enemy: Enemy, seconds: number): number {
-            @@ -162,41 +179,116 @@ function ringSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: n
-               ctx.restore();
-             }
-             
-            -function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Game, mode: Mode) {
-            +const NIGHT_SCORE = 5000;
-            +const DUSK = .53;
-            +
-            +const DAYLIGHT = {
-            +  zenith: 0x73d4fa, sky: 0xa5f0fc, horizon: 0xd6f9d3, haze: 0xffffff,
-            +  cloud: 0xf4ffff, cloudTop: 0xffffff, hill: 0x8ccd89, nearHill: 0x74b675,
-            +  grass: 0x28b54d, grassEdge: 0x83e75f, soil: 0x87552a,
-            +  tileLight: 0xba7637, tileDark: 0x9e622d, tileRim: 0xd18a49,
-            +};
-            +type ScenePalette = typeof DAYLIGHT;
-            +
-            +const TWILIGHT: ScenePalette = {
-            +  zenith: 0x776ca9, sky: 0xe59aaf, horizon: 0xffc48b, haze: 0xffd5bd,
-            +  cloud: 0xffcaae, cloudTop: 0xffe6cd, hill: 0x88936d, nearHill: 0x708052,
-            +  grass: 0x4d9656, grassEdge: 0xb5c56b, soil: 0x805034,
-            +  tileLight: 0xb47749, tileDark: 0x945d3d, tileRim: 0xd2905d,
-            +};
-            +const MOONLIGHT: ScenePalette = {
-            +  zenith: 0x111a38, sky: 0x263e65, horizon: 0x4d6787, haze: 0x859cc8,
-            +  cloud: 0x3c5177, cloudTop: 0x5c709a, hill: 0x294962, nearHill: 0x254557,
-            +  grass: 0x1b5948, grassEdge: 0x56a286, soil: 0x483d4b,
-            +  tileLight: 0x68505e, tileDark: 0x534450, tileRim: 0x8a6c76,
-            +};
-            +
-            +function runnerLighting(score: number) {
-            +  // 0 → 5000 → 10000 points is day → night → day, then repeat.
-            +  // Cosine easing gives sunrise and midnight gentle turning points.
-            +  const dayPhase = (Math.max(0, score) % (2 * NIGHT_SCORE)) / NIGHT_SCORE;
-            +  const darkness = (1 - Math.cos(Math.PI * dayPhase)) / 2;
-            +  const from = darkness < DUSK ? DAYLIGHT : TWILIGHT;
-            +  const to = darkness < DUSK ? TWILIGHT : MOONLIGHT;
-            +  const mix = darkness < DUSK ? darkness / DUSK : (darkness - DUSK) / (1 - DUSK);
-            +  const color = (key: keyof ScenePalette, alpha = '') => {
-            +    const a = from[key], b = to[key];
-            +    const channel = (shift: number) => {
-            +      const first = (a >> shift) & 255, last = (b >> shift) & 255;
-            +      return Math.round(first + (last - first) * mix);
-            +    };
-            +    return '#' + ((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, '0') + alpha;
-            +  };
-            +  return { color, nightGlow: Math.max(0, (darkness - DUSK) / (1 - DUSK)) };
-            +}
-            +
-            +// Normalized positions stay stable during a run and don't consume obstacle RNG.
-            +const RUNNER_STARS = [
-            +  [.08, .27, 1], [.14, .59, 2], [.22, .36, 1], [.29, .14, 2], [.35, .76, 1],
-            +  [.43, .48, 1], [.49, .24, 2], [.57, .67, 1], [.61, .14, 1], [.66, .39, 2],
-            +  [.73, .62, 1], [.83, .78, 1], [.88, .2, 1], [.92, .48, 2], [.97, .35, 1],
-            +] as const;
-            +
-            +function drawRunnerNight(ctx: CanvasRenderingContext2D, w: number, ground: number, glow: number) {
-            +  if (glow <= 0) return;
-            +  const band = Math.max(48, Math.min(110, (ground - 70) * .62));
-            +  ctx.save();
-            +  ctx.globalAlpha = glow * .85;
-            +  ctx.fillStyle = '#eaf2ff';
-            +  for (const [x, y, size] of RUNNER_STARS) ctx.fillRect(Math.round(w * x), Math.round(band * y), size, size);
-            +
-            +  const mx = Math.round(w * .77), my = Math.max(26, Math.round(band * .34));
-            +  ctx.globalAlpha = glow;
-            +  ctx.fillStyle = '#fff2ce';
-            +  ctx.beginPath();
-            +  ctx.moveTo(mx + 3, my - 12);
-            +  ctx.bezierCurveTo(mx - 8, my - 8, mx - 8, my + 5, mx + 7, my + 8);
-            +  ctx.bezierCurveTo(mx - 4, my + 17, mx - 18, my + 3, mx - 11, my - 7);
-            +  ctx.quadraticCurveTo(mx - 6, my - 14, mx + 3, my - 12);
-            +  ctx.fill();
-            +  ctx.restore();
-            +}
-            +
-            +function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Game, mode: Mode, hero: HeroId) {
-               const ground = h - 59;
-               const dt = game.elapsed;
-            +  const { color, nightGlow } = runnerLighting(game.score);
-               // Retro Green-Hill-like world, original canvas geometry and pixel sprites.
-               const sky = ctx.createLinearGradient(0, 0, 0, h);
-            -  sky.addColorStop(0, '#73d4fa'); sky.addColorStop(.67, '#a5f0fc'); sky.addColorStop(1, '#d6f9d3');
-            +  sky.addColorStop(0, color('zenith')); sky.addColorStop(.67, color('sky')); sky.addColorStop(1, color('horizon'));
-               ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-            +  drawRunnerNight(ctx, w, ground, nightGlow);
-               // Horizontal atmosphere stripes.
-            -  ctx.fillStyle = '#ffffff22';
-            +  ctx.fillStyle = color('haze', '22');
-               for (let y = 24; y < ground - 50; y += 44) ctx.fillRect(0, y, w, 2);
-            +  const cloudBase = color('cloud', 'cf'), cloudMiddle = color('cloud', 'e8'), cloudTop = color('cloudTop', 'd6');
-               const cloudStep = 175;
-               const cloudOffset = (dt * 13) % cloudStep;
-               for (let x = -cloudStep - cloudOffset; x < w + cloudStep; x += cloudStep) {
-            -    rounded(ctx, x + 35, 52, 92, 13, 7, '#f4ffffcf');
-            -    rounded(ctx, x + 49, 37, 61, 21, 11, '#f4ffffe8');
-            -    rounded(ctx, x + 67, 28, 29, 19, 10, '#ffffffd6');
-            +    rounded(ctx, x + 35, 52, 92, 13, 7, cloudBase);
-            +    rounded(ctx, x + 49, 37, 61, 21, 11, cloudMiddle);
-            +    rounded(ctx, x + 67, 28, 29, 19, 10, cloudTop);
-               }
-            +  const hill = color('hill'), nearHill = color('nearHill');
-               const farOffset = dt * 19 % 190;
-               for (let x = -190 - farOffset; x < w + 200; x += 190) {
-            -    ctx.fillStyle = '#8ccd89';
-            +    ctx.fillStyle = hill;
-                 ctx.beginPath(); ctx.ellipse(x + 88, ground + 13, 95, 97, 0, Math.PI, 0); ctx.fill();
-            -    ctx.fillStyle = '#74b675';
-            +    ctx.fillStyle = nearHill;
-                 ctx.beginPath(); ctx.ellipse(x + 157, ground + 22, 78, 65, 0, Math.PI, 0); ctx.fill();
-               }
-               // Bright grass top / iconic checkerboard earth.
-            -  ctx.fillStyle = '#28b54d'; ctx.fillRect(0, ground - 6, w, 10);
-            -  ctx.fillStyle = '#83e75f'; ctx.fillRect(0, ground - 8, w, 3);
-            -  ctx.fillStyle = '#87552a'; ctx.fillRect(0, ground + 4, w, h - ground);
-            +  ctx.fillStyle = color('grass'); ctx.fillRect(0, ground - 6, w, 10);
-            +  ctx.fillStyle = color('grassEdge'); ctx.fillRect(0, ground - 8, w, 3);
-            +  ctx.fillStyle = color('soil'); ctx.fillRect(0, ground + 4, w, h - ground);
-            +  const tileLight = color('tileLight'), tileDark = color('tileDark'), tileRim = color('tileRim', '2e');
-               const tile = 20, offset = (dt * game.speed * .75) % (tile * 2);
-               for (let x = -tile * 2 - offset; x < w + tile * 2; x += tile) {
-                 for (let y = ground + 6; y < h; y += tile) {
-                   const parity = (Math.round((x + offset) / tile) + Math.round((y - ground - 6) / tile)) & 1;
-            -      ctx.fillStyle = parity ? '#ba7637' : '#9e622d';
-            +      ctx.fillStyle = parity ? tileLight : tileDark;
-                   ctx.fillRect(Math.floor(x), y, tile, tile);
-            -      ctx.fillStyle = '#d18a492e'; ctx.fillRect(Math.floor(x), y, tile, 3);
-            +      ctx.fillStyle = tileRim; ctx.fillRect(Math.floor(x), y, tile, 3);
-                 }
-               }
-               for (const ring of game.rings) if (!ring.taken) ringSprite(ctx, ring.x, ring.y, game.elapsed);
-            @@ -204,7 +296,7 @@ function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Ga
-               // Sprite shadow changes with jump height.
-               const shadowOffset = Math.abs(game.jumpOffset);
-               rounded(ctx, PLAYER_X + 13 - Math.min(shadowOffset * .12, 8), ground + 1, 30 + Math.min(shadowOffset * .2, 16), 3, 1, '#182c3155');
-            -  sonic(ctx, PLAYER_X, ground, game.jumpOffset, game.elapsed);
-            +  drawHero(ctx, hero, PLAYER_X, ground, game.jumpOffset, game.elapsed);
-               if (mode !== 'running' && mode !== 'over') {
-                 ctx.fillStyle = '#09203811'; ctx.fillRect(0, 0, w, h);
-               }
-            @@ -214,6 +306,9 @@ export default function ConnectSonicRunner() {
-               const [menu, setMenu] = useState<Element | null>(null);
+              * No network calls, audio permissions, microphone access, external art or libraries.
+            @@ -307,6 +309,8 @@ export default function ConnectSonicRunner() {
                const [main, setMain] = useState<Element | null>(null);
                const [open, setOpen] = useState(false);
-            +  const [playing, setPlaying] = useState(false);
-            +  const [hero, setHero] = useState<HeroId>('sonic');
-            +  const selectedHero = HEROES.find(option => option.id === hero) ?? HEROES[0];
+               const [playing, setPlaying] = useState(false);
+            +  const [screen, setScreen] = useState<'games' | 'sonic' | 'tetris'>('games');
+            +  const [tetrisFullscreen, setTetrisFullscreen] = useState(false);
+               const [hero, setHero] = useState<HeroId>('sonic');
+               const selectedHero = HEROES.find(option => option.id === hero) ?? HEROES[0];
                const [mode, setMode] = useState<Mode>('ready');
-               const [score, setScore] = useState(0);
-               const [rings, setRings] = useState(0);
-            @@ -275,13 +370,20 @@ export default function ConnectSonicRunner() {
+            @@ -337,6 +341,13 @@ export default function ConnectSonicRunner() {
+               }, []);
+             
+               useEffect(() => { if (open && !menu) setOpen(false); }, [open, menu]);
+            +  useEffect(() => {
+            +    if (!open || !main) return;
+            +    main.classList.add('connect-minigames-parent');
+            +    main.classList.toggle('is-tetris-fullscreen', screen === 'tetris' && tetrisFullscreen);
+            +    return () => main.classList.remove('connect-minigames-parent', 'is-tetris-fullscreen');
+            +  }, [open, main, screen, tetrisFullscreen]);
+            +
+             
+               const finish = useCallback(() => {
+                 if (modeRef.current !== 'running') return;
+            @@ -370,7 +381,10 @@ export default function ConnectSonicRunner() {
                  } catch { bestRef.current = 0; setBest(0); }
                  game.current = newGame();
                  modeRef.current = 'ready'; setMode('ready'); setScore(0); setRings(0);
-            -    setOpen(true);
-            +    setPlaying(false); setOpen(true);
+            -    setPlaying(false); setOpen(true);
+            +    setPlaying(false);
+            +    setTetrisFullscreen(false);
+            +    setScreen('games');
+            +    setOpen(true);
                };
              
                const closeGame = () => { setOpen(false); modeRef.current = 'ready'; };
-            +  const showPicker = () => {
-            +    modeRef.current = 'ready';
-            +    setMode('ready');
-            +    game.current = newGame();
-            +    setScore(0); setRings(0);
-            +    setPlaying(false);
-            +  };
+            @@ -382,8 +396,25 @@ export default function ConnectSonicRunner() {
+                 setPlaying(false);
+               };
              
+            +  const showGames = useCallback(() => {
+            +    modeRef.current = 'ready'; setMode('ready'); setPlaying(false); setScreen('games');
+            +    game.current = newGame(); setScore(0); setRings(0);
+            +  }, []);
+            +
                useEffect(() => {
-            -    if (!open) return;
-            +    if (!open || !playing || !main) return;
+            -    if (!open || !playing || !main) return;
+            +    if (!open || !menu) return;
+            +    const back = (event: Event) => {
+            +      event.stopImmediatePropagation();
+            +      if (screen === 'tetris' && tetrisFullscreen) setTetrisFullscreen(false);
+            +      else if (screen !== 'games') showGames();
+            +      else setOpen(false);
+            +    };
+            +    window.addEventListener('connect:android-back', back, true);
+            +    return () => window.removeEventListener('connect:android-back', back, true);
+            +  }, [open, menu, screen, tetrisFullscreen, showGames]);
+            +
+            +  useEffect(() => {
+            +    if (!open || screen !== 'sonic' || !playing || !main) return;
                  const el = canvas.current;
                  if (!el) return;
                  const ctx = el.getContext('2d');
-            @@ -362,7 +464,7 @@ export default function ConnectSonicRunner() {
-                       hudAt.current = time; setScore(g.score); setRings(g.ringsCollected);
-                     }
-                   }
-            -      drawScene(gameContext, width, height, g, modeRef.current);
-            +      drawScene(gameContext, width, height, g, modeRef.current, hero);
-                   request = requestAnimationFrame(step);
-                 }
-                 request = requestAnimationFrame(step);
-            @@ -371,7 +473,7 @@ export default function ConnectSonicRunner() {
+            @@ -473,7 +504,7 @@ export default function ConnectSonicRunner() {
                    window.removeEventListener('resize', resize);
                    document.removeEventListener('keydown', onKey);
                  };
-            -  }, [open, finish, jump]);
-            +  }, [open, playing, main, hero, finish, jump]);
+            -  }, [open, playing, main, hero, finish, jump]);
+            +  }, [open, screen, playing, main, hero, finish, jump]);
              
                return <>
                  <style>{`
-            @@ -414,6 +516,14 @@ export default function ConnectSonicRunner() {
-                   .connect-runner-actions { margin-top:13px; display:flex; gap:9px; }
-                   .connect-runner-actions button { border:1px solid rgba(190,218,255,.16); color:var(--text); border-radius:15px; padding:12px 13px; flex:1; min-height:46px; background:rgba(39,63,82,.56); font-size:14px; font-weight:700; }
-                   .connect-runner-actions button.primary { background:var(--accent); color:#fff; border-color:transparent; }
-            +      .connect-runner-picker { width:min(100%,520px); margin:0 auto; padding:6px; }
-            +      .connect-runner-picker h3 { margin:2px 0 5px; font-size:clamp(22px,6vw,30px); }
-            +      .connect-runner-picker p { margin:0 0 14px; color:var(--muted); font-size:13px; line-height:1.45; }
-            +      .connect-runner-heroes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-            +      .connect-runner-hero { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:94px; min-width:0; padding:6px 2px; border-radius:17px; border:1px solid rgba(180,211,240,.25); background:rgba(70,102,144,.18); color:var(--text); font:inherit; font-size:clamp(11px,3.5vw,14px); font-weight:700; cursor:pointer; }
-            +      .connect-runner-hero canvas { display:block; width:clamp(46px,16vw,64px); height:auto; image-rendering:pixelated; }
-            +      .connect-runner-hero[aria-pressed=true] { border-color:var(--hero-accent); background:color-mix(in srgb,var(--hero-accent) 24%,var(--bg)); box-shadow:inset 0 0 0 1px var(--hero-accent); }
-            +      .connect-runner-screen button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
-                   .connect-runner-tip { margin:12px 5px 3px; color:var(--muted); text-align:center; font-size:12px; line-height:1.45; }
-                   @media (max-height:700px) { .connect-runner-frame canvas { height:clamp(235px,40dvh,310px); } .connect-runner-subtitle { margin-bottom:8px; } }
-                   @media (prefers-reduced-motion:reduce) { .connect-runner-actions button { transition:none; } }
-            @@ -421,27 +531,43 @@ export default function ConnectSonicRunner() {
+            @@ -498,9 +529,26 @@ export default function ConnectSonicRunner() {
+                   .connect-app.light .settings-menu > div.connect-runner-settings-item {
+                     background: linear-gradient(135deg, rgba(255,255,255,.88), rgba(232,240,249,.72));
+                   }
+            -      .connect-app .connect-runner-screen { position:absolute; inset:0; z-index:8; display:flex;flex-direction:column; min-width:0; min-height:0; padding:13px 9px max(12px,env(safe-area-inset-bottom)); background:linear-gradient(155deg,color-mix(in srgb,var(--bg) 93%,#174672),color-mix(in srgb,var(--bg) 93%,#096c66)); overflow-y:auto; overscroll-behavior:contain; color:var(--text); }
+            -      .connect-app .main-view:has(>.connect-runner-screen) { position:relative; }
+            +      .connect-app .connect-runner-screen { position:absolute; inset:0; z-index:8; display:flex;flex-direction:column; min-width:0; min-height:0; padding:13px 9px max(12px,env(safe-area-inset-bottom)); background:var(--bg); background:linear-gradient(155deg,color-mix(in srgb,var(--bg) 93%,#174672),color-mix(in srgb,var(--bg) 93%,#096c66)); overflow-y:auto; overscroll-behavior:contain; color:var(--text); }
+            +      .connect-app .main-view.connect-minigames-parent { position:relative; }
+                   .connect-runner-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 6px 12px; }
+            +      .connect-minigames-return { display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+            +      .connect-minigames-root .connect-runner-head { flex:none; }
+            +      .connect-minigames-list { display:grid; gap:10px; width:min(100%,520px); margin:0 auto; padding:6px; }
+            +      .connect-minigames-card { text-align:left; display:flex; align-items:center; gap:12px; min-height:82px; padding:11px 12px; border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border)); border-radius:17px; background:color-mix(in srgb,var(--bg) 77%,#426994); color:var(--text); cursor:pointer; font:inherit; }
+            +      .connect-minigames-card small { display:block; margin-top:4px; color:var(--muted); line-height:1.35; }
+            +      .connect-minigames-card :is(svg,canvas) { flex:none; width:49px; height:49px; image-rendering:pixelated; }
+            +      .connect-app .connect-minigames-tetris { padding:5px 4px 2px; overflow:hidden; }
+            +      .connect-minigames-tetris .connect-runner-head { margin:0 6px 4px; }
+            +      .connect-minigames-tetris .connect-runner-head h2 { font-size:clamp(18px,4.7vw,22px); }
+            +      .connect-app > .main-view.is-tetris-fullscreen + .bottom-nav { display:none; }
+            +      .connect-app .connect-tetris-fullscreen { padding-bottom:max(2px,env(safe-area-inset-bottom)); }
+            +      .connect-tetris-fullscreen .connect-minigames-return > button:not(.connect-tetris-expand) { display:none; }
+            +      .connect-minigames-tetris .connect-minigames-return > button { padding-inline:clamp(7px,2.4vw,14px); }
+            +      .connect-minigames-tetris .connect-minigames-return > .connect-tetris-expand {
+            +        width:44px; height:44px; padding:0; display:grid; place-items:center;
+            +      }
+            +      .connect-native-mine-tetris { display:block; width:100%; min-height:0; flex:1 1 0; border-radius:13px; overflow:auto; background:#0b111b; }
+                   .connect-runner-head h2 { margin:0; font-size:clamp(23px,5.4vw,29px); font-weight:760; }
+                   .connect-runner-head button { border:1px solid rgba(180,211,240,.19); background:rgba(63,88,114,.17); color:var(--text); padding:9px 14px; border-radius:14px; font-weight:600; font-size:13px; }
+                   .connect-runner-subtitle { margin:0 6px 12px; color:var(--muted); font-size:12px; }
+            @@ -531,13 +579,35 @@ export default function ConnectSonicRunner() {
                  {menu && createPortal(<div className="connect-runner-settings-item">
                    <button type="button" className="settings-menu-row" onClick={openGame}>
                      <span className="setting-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8.5h12a3.5 3.5 0 0 1 3.3 2.4l1.2 5a2.5 2.5 0 0 1-4 2.7l-3.2-2.6H8.7l-3.2 2.6a2.5 2.5 0 0 1-4-2.7l1.2-5A3.5 3.5 0 0 1 6 8.5Z"/><path d="M7.5 11.5v4m-2-2h4"/><circle cx="16" cy="12" r=".75" fill="currentColor" stroke="none"/><circle cx="18.5" cy="14.5" r=".75" fill="currentColor" stroke="none"/></svg></span>
-            -        <span><strong>Если скучно</strong><small>Соник: прыжки, роботы и кольца</small></span>
-            +        <span><strong>Если скучно</strong><small>Прыжки, роботы и кольца</small></span>
+            -        <span><strong>Если скучно</strong><small>Прыжки, роботы и кольца</small></span>
+            +        <span><strong>Если скучно</strong><small>Соник и тетрис в шахте</small></span>
                      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                    </button>
                  </div>, menu)}
-            -    {open && main && createPortal(<section className="connect-runner-screen" aria-label="Мини-игра Соник">
-            +    {open && main && createPortal(<section key={playing ? 'game' : 'picker'} className="connect-runner-screen" aria-label="Мини-игра «Если скучно»">
-                   <header className="connect-runner-head"><h2>Если скучно 🎮</h2><button type="button" onClick={closeGame}>Закрыть</button></header>
-            -      <p className="connect-runner-subtitle">Пиксельный Соник против роботов доктора Эггмана</p>
-            +      {!playing ? <div className="connect-runner-picker">
-            +        <h3>Выбери героя</h3>
-            +        <p>Пять героев против роботов доктора Эггмана. У всех одинаковые правила, а рекорд общий.</p>
-            +        <div className="connect-runner-heroes" role="group" aria-label="Герои">
-            +          {HEROES.map(option => <button key={option.id} type="button" className="connect-runner-hero"
-            +            aria-pressed={option.id === hero} style={{ '--hero-accent': option.accent } as React.CSSProperties}
-            +            onClick={() => setHero(option.id)}>
-            +            <HeroPortrait hero={option.id} />
-            +            <span>{option.name}</span>
-            +          </button>)}
-            +        </div>
-            +        <div className="connect-runner-actions">
-            +          <button type="button" className="primary" onClick={() => setPlaying(true)}>▶ Играть</button>
-            +        </div>
-            +      </div> : <>
-            +      <p className="connect-runner-subtitle">Герой: {selectedHero.name} · Против роботов доктора Эггмана</p>
-                   <div className="connect-runner-points" aria-live="off">
-                     <span><strong>{score}</strong><small>Очки</small></span>
-                     <span><strong>{rings} ◉</strong><small>Кольца</small></span>
-                     <span><strong>{best}</strong><small>Рекорд</small></span>
-                   </div>
-                   <div className="connect-runner-frame">
-            -        <canvas ref={canvas} onPointerDown={() => jump()} aria-label="Игровое поле. Нажмите, чтобы прыгнуть."/>
-            +        <canvas ref={canvas} onPointerDown={() => jump()} aria-label={`Игровое поле: ${selectedHero.name}. Нажмите, чтобы прыгнуть.`}/>
-                     {mode !== 'running' && <div className="connect-runner-message"><strong>{mode === 'over' ? 'Игра окончена!' : 'Готов к забегу?'}</strong><p>{mode === 'over' ? `Счёт: ${score}. Ещё одну попытку?` : 'Перепрыгивай наземных и низких роботов. Под высоко летящими Базз Бомберами пробегай снизу! Собирай кольца.'}</p></div>}
-                   </div>
-                   <div className="connect-runner-actions">
-                     <button type="button" className="primary" onClick={mode === 'running' ? jump : start}>{mode === 'running' ? '↑ Прыжок' : mode === 'over' ? '↻ Ещё раз' : '▶ Начать'}</button>
-            -        <button type="button" onClick={closeGame}>Вернуться</button>
-            +        <button type="button" onClick={showPicker}>Сменить героя</button>
-                   </div>
-                   <p className="connect-runner-tip">Наземных и низких роботов перепрыгивай, а под высокими пролети… точнее, пробеги! На iPhone — касание, на компьютере — пробел или ↑. Рекорд сохраняется.</p>
-            +      </>}
-                 </section>, main)}
-               </>;
-             }
-            diff --git a/native/web/components/runner-heroes.ts b/native/web/components/runner-heroes.ts
+            -    {open && main && createPortal(<section key={playing ? 'game' : 'picker'} className="connect-runner-screen" aria-label="Мини-игра «Если скучно»">
+            -      <header className="connect-runner-head"><h2>Если скучно 🎮</h2><button type="button" onClick={closeGame}>Закрыть</button></header>
+            -      {!playing ? <div className="connect-runner-picker">
+            +    {open && main && createPortal(<section key={screen === 'sonic' && playing ? 'run' : screen}
+            +      className={'connect-runner-screen connect-minigames-root' + (screen === 'tetris' ? ' connect-minigames-tetris' + (tetrisFullscreen ? ' connect-tetris-fullscreen' : '') : '')} aria-label="Мини-игры «Если скучно»">
+            +      <header className="connect-runner-head"><h2>{screen === 'tetris' ? 'Если скучно' : 'Если скучно 🎮'}</h2><div className="connect-minigames-return">
+            +        {screen === 'tetris' && <button type="button" className="connect-tetris-expand"
+            +          aria-label={tetrisFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+            +          title={tetrisFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+            +          onClick={() => setTetrisFullscreen(active => !active)}>
+            +          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+            +            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            +            <path d={tetrisFullscreen ? 'M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6' : 'M3 9V3h6m12 6V3h-6M3 15v6h6m12-6v6h-6'} />
+            +          </svg>
+            +        </button>}
+            +        {screen !== 'games' && <button type="button" onClick={showGames}>К играм</button>}
+            +        <button type="button" onClick={closeGame}>Закрыть</button>
+            +      </div></header>
+            +      {screen === 'games' ? <div className="connect-minigames-list" role="group" aria-label="Выбери игру">
+            +        <button type="button" className="connect-minigames-card" onClick={() => setScreen('sonic')}>
+            +          <HeroPortrait hero="sonic" /><span><strong>Соник</strong><small>Прыжки, роботы и кольца</small></span>
+            +        </button>
+            +        <button type="button" className="connect-minigames-card" onClick={() => setScreen('tetris')}>
+            +          <svg width="49" height="49" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+            +            <path fill="#756656" d="M1 1h14v10h-5v5H6v-5H1z" /><path fill="#4a3e3b" d="M1 5h14v1H1zM1 10h14v1H1zM5 1h1v10H5zM10 1h1v15h-1zM6 15h5v1H6z" /><path fill="#6fe0cc" d="M2 2h2v1H2zM7 3h2v1H7zM12 2h2v1h-2zM3 7h2v1H3zM7 8h2v1H7zM12 7h2v1h-2zM7 13h2v1H7z" />
+            +          </svg><span><strong>Тетрис в шахте</strong><small>Блоки руды, факелы и редкие кубики TNT</small></span>
+            +        </button>
+            +      </div> : screen === 'tetris' ? <Suspense fallback={<p role="status">Открываем тетрис…</p>}><MineTetris /></Suspense> : !playing ? <div className="connect-runner-picker">
+                     <h3>Выбери героя</h3>
+                     <p>Пять героев против роботов доктора Эггмана. У всех одинаковые правила, а рекорд общий.</p>
+                     <div className="connect-runner-heroes" role="group" aria-label="Герои">
+            diff --git a/native/web/components/mine-tetris/board.html b/native/web/components/mine-tetris/board.html
             new file mode 100644
-            index 0000000..c811b60
+            index 0000000000000000000000000000000000000000..b09a44eb6ec3c3d0b02016a258b5e430a0eb85be
             --- /dev/null
-            +++ b/native/web/components/runner-heroes.ts
-            @@ -0,0 +1,75 @@
-            +export const HEROES = [
-            +  { id: 'sonic', name: 'Соник', accent: '#459cff' },
-            +  { id: 'tails', name: 'Тейлз', accent: '#ffb34e' },
-            +  { id: 'knuckles', name: 'Наклз', accent: '#ff6176' },
-            +  { id: 'shadow', name: 'Шедоу', accent: '#f67d7f' },
-            +  { id: 'amy', name: 'Эми Роуз', accent: '#ff8bcc' },
-            +] as const;
-            +
-            +export type HeroId = (typeof HEROES)[number]['id'];
-            +
-            +export function drawGuestHero(
-            +  ctx: CanvasRenderingContext2D,
-            +  id: Exclude<HeroId, 'sonic'>,
-            +  x: number,
-            +  ground: number,
-            +  jumpOffset: number,
-            +  tick: number,
-            +) {
-            +  const scale = 2;
-            +  const white = '#fff5e3', skin = '#f6bc89', ink = '#161c33';
-            +  const step = jumpOffset < -6 ? 0 : Math.floor(tick * 12) % 2 * 2;
-            +  const p = (color: string, a: number, b: number, w: number, h: number) => {
-            +    ctx.fillStyle = color;
-            +    ctx.fillRect(a * scale, b * scale, w * scale, h * scale);
-            +  };
-            +  ctx.save();
-            +  ctx.translate(Math.round(x), Math.round(ground + jumpOffset - 58));
-            +
-            +  if (id === 'tails') {
-            +    // Tall fox ears and two separated white-tipped tails.
-            +    p('#b85b19', 0, 15, 11, 5); p('#e88c2a', 2, 14, 11, 4); p(white, 0, 14, 4, 4);
-            +    p('#b85b19', 0, 21, 11, 4); p('#ffbb4e', 2, 20, 10, 4); p(white, 0, 22, 4, 3);
-            +    p('#e98a2c', 8, 2, 4, 10); p('#ffbd50', 18, 0, 4, 10);
-            +    p(white, 9, 4, 2, 4); p(white, 19, 3, 2, 4);
-            +    p('#fba437', 7, 7, 16, 11); p('#ffc568', 12, 6, 9, 4);
-            +    p(white, 6, 14, 4, 4); p(white, 13, 14, 12, 5);
-            +    p('#fba437', 9, 18, 11, 7); p(white, 15, 19, 5, 5); p(white, 7, 21, 5, 4);
-            +    p(white, 17, 9, 5, 7); p('#3d70ad', 20, 10, 2, 5); p(ink, 23, 14, 3, 2);
-            +    p('#e3404c', 6 + step, 26, 10, 3); p('#e3404c', 14 - step, 27, 11, 3);
-            +    p(white, 11 + step, 26, 5, 2); p(white, 20 - step, 27, 5, 2);
-            +  } else if (id === 'knuckles') {
-            +    // Long red quills, crescent chest mark, and blocky spiked glove.
-            +    p('#9b1d38', 3, 9, 9, 11); p('#ba2741', 4, 13, 4, 9); p('#9b1d38', 9, 15, 4, 8);
-            +    p('#eb4054', 6, 6, 16, 11); p('#ff6671', 10, 4, 9, 4);
-            +    p('#e23652', 10, 17, 12, 8); p(white, 13, 18, 7, 2); p(white, 15, 20, 3, 1);
-            +    p(skin, 15, 13, 10, 5); p(white, 16, 8, 6, 6); p('#6b52ad', 20, 10, 2, 4); p(ink, 23, 13, 3, 2);
-            +    p(white, 4, 20, 7, 5); p('#cadbec', 2, 21, 3, 2); p(white, 3, 19, 3, 2);
-            +    p('#3bb881', 6 + step, 25, 9, 2); p('#35a775', 14 - step, 26, 8, 2);
-            +    p('#f24a41', 5 + step, 27, 11, 2); p('#f24a41', 13 - step, 28, 12, 2);
-            +    p('#ffda50', 12 + step, 27, 4, 2); p('#ffda50', 21 - step, 28, 4, 2);
-            +  } else if (id === 'shadow') {
-            +    // Upturned quills, red stripes and gold hover-shoe cuffs.
-            +    p('#24243a', 0, 2, 5, 5); p('#24243a', 3, 5, 10, 10); p('#25253b', 9, 1, 5, 10);
-            +    p('#33344b', 8, 6, 15, 13); p('#24243a', 4, 14, 12, 5);
-            +    p('#dd314d', 1, 3, 3, 2); p('#dc304a', 4, 6, 3, 3); p('#ed3b52', 10, 2, 2, 7);
-            +    p(skin, 14, 14, 11, 4); p(white, 17, 9, 5, 5); p('#d73449', 20, 10, 2, 4); p(ink, 23, 14, 3, 2);
-            +    p('#25253b', 9, 18, 12, 8); p(white, 13, 19, 7, 3); p(white, 15, 22, 3, 2);
-            +    p(white, 5, 21, 6, 4); p('#ffd259', 10, 22, 2, 3);
-            +    p('#f6cb59', 7 + step, 25, 5, 2); p('#f6cb59', 16 - step, 26, 4, 2);
-            +    p(white, 5 + step, 27, 11, 2); p(white, 13 - step, 28, 12, 2);
-            +    p('#e5324b', 12 + step, 27, 4, 2); p('#e5324b', 21 - step, 28, 4, 2);
-            +  } else {
-            +    // Pink bob, red headband and dress, tall boots.
-            +    p('#ca4c88', 4, 8, 8, 10); p('#d95a97', 6, 13, 7, 6);
-            +    p('#f378b9', 7, 5, 15, 12); p('#fb9fcd', 10, 3, 10, 6);
-            +    p('#dc3850', 8, 5, 12, 2); p('#dc3850', 6, 6, 3, 5);
-            +    p(skin, 14, 12, 11, 5); p(white, 17, 8, 5, 6); p('#2b906c', 20, 9, 2, 5); p(ink, 23, 13, 3, 2);
-            +    p('#ed4771', 10, 17, 10, 6); p('#d93962', 7, 21, 15, 4); p('#ffe4ee', 7, 24, 15, 1);
-            +    p(white, 4, 20, 6, 4); p('#ffcc57', 9, 20, 2, 3);
-            +    p('#d62d53', 8 + step, 25, 6, 4); p('#d62d53', 15 - step, 26, 7, 4);
-            +    p(white, 10 + step, 25, 2, 3); p(white, 18 - step, 26, 2, 3);
-            +    p('#d62d53', 7 + step, 28, 9, 2); p('#d62d53', 14 - step, 29, 11, 1);
+            +++ b/native/web/components/mine-tetris/board.html
+            @@ -0,0 +1,18 @@
+            +<main>
+            +<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#8e5732" d="M2 12h2v2H2zM4 10h2v2H4zM6 8h2v2H6zM8 6h2v2H8z"/><path fill="#51e5d4" d="M2 2h7v2H2zM8 4h3v2H8zM10 6h3v2h-3zM12 8h2v5h-2z"/><path fill="#147b7f" d="M3 4h5v1H3zM10 8h2v4h-1V9h-1z"/></svg><div><span class="kicker">МИНИ-ИГРЫ CONNECT</span><h1>Тетрис в шахте</h1></div></div><button id="pause" class="quiet" type="button" disabled aria-label="Пауза">Ⅱ</button></header>
+            +<div class="stats"><div><small>Очки</small><strong id="score">0</strong></div><div><small>Линии</small><strong id="lines">0</strong></div><div><small>Рекорд</small><strong id="best">0</strong></div></div>
+            +<div class="mine">
+            +  <svg class="torch left" viewBox="0 0 16 30" shape-rendering="crispEdges" aria-hidden="true"><path fill="#473023" d="M5 19h8v11H5z"/><path fill="#9b5b32" d="M6 13h5v14H6z"/><path fill="#bd7740" d="M6 14h2v11H6z"/><path fill="#ef702f" d="M4 7h3V2h3v6h3v5h-2v3H5v-2H3v-4h1z"/><path fill="#ffc470" d="M6 8h2V5h2v6h2v3H5v-3h1z"/><path fill="#fff3ac" d="M7 10h3v5H7z"/></svg>
+            +  <div class="well"><canvas id="board" width="240" height="480" aria-label="Игровое поле, 10 на 20 клеток"></canvas><div class="overlay" id="overlay"><div class="panel"><span class="eyebrow">ПОД ЗЕМЛЁЙ</span><h2 id="heading">Спускаемся?</h2><p id="subtitle">Собирай полные ряды. Иногда попадётся одиночный кубик TNT.</p><button id="start" type="button" disabled>Играть</button></div></div></div>
+            +  <div class="preview"><small>Далее</small><canvas id="next" width="64" height="64" aria-label="Следующая фигура"></canvas></div>
+            +  <svg class="torch right" viewBox="0 0 16 30" shape-rendering="crispEdges" aria-hidden="true"><path fill="#473023" d="M5 19h8v11H5z"/><path fill="#9b5b32" d="M6 13h5v14H6z"/><path fill="#bd7740" d="M6 14h2v11H6z"/><path fill="#ef702f" d="M4 7h3V2h3v6h3v5h-2v3H5v-2H3v-4h1z"/><path fill="#ffc470" d="M6 8h2V5h2v6h2v3H5v-3h1z"/><path fill="#fff3ac" d="M7 10h3v5H7z"/></svg>
+            +</div>
+            +<div class="controls" aria-label="Управление">
+            +<button type="button" data-action="left" aria-label="Влево"><b>←</b><span>Влево</span></button>
+            +<button type="button" data-action="right" aria-label="Вправо"><b>→</b><span>Вправо</span></button>
+            +<button type="button" data-action="rotate" aria-label="Поворот"><b>⟳</b><span>Поворот</span></button>
+            +<button type="button" data-action="drop" aria-label="Сброс"><b>↓</b><span>Сброс</span></button>
+            +</div>
+            +<p class="hint">TNT заполняет одну клетку и не взрывается.</p>
+            +<noscript>Для игры нужен JavaScript.</noscript>
+            +</main>
+            diff --git a/native/web/components/mine-tetris/engine.mjs b/native/web/components/mine-tetris/engine.mjs
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..8fe89e0f59c89413bb549d7c517d483b16400053
+            --- /dev/null
+            +++ b/native/web/components/mine-tetris/engine.mjs
+            @@ -0,0 +1,57 @@
+            +export const W=10,H=20;
+            +export const SHAPES={
+            + I:[[1,1,1,1]], J:[[1,0,0],[1,1,1]], L:[[0,0,1],[1,1,1]], O:[[1,1],[1,1]],
+            + S:[[0,1,1],[1,1,0]], T:[[1,1,1],[0,1,0]], Z:[[1,1,0],[0,1,1]], X:[[1]]
+            +};
+            +export const row=()=>Array(W).fill('');
+            +export function makeGame(random=Math.random){
+            + const game={board:Array.from({length:H},row),score:0,lines:0,over:false,bag:[],next:null,piece:null,cleared:[]};
+            + function draw(){
+            +  if(!game.bag.length){
+            +   const bag=Object.keys(SHAPES).filter(k=>k!=='X');
+            +   for(let i=bag.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
+            +   bag.splice(3,0,'X'); game.bag=bag;
             +  }
-            +  ctx.restore();
+            +  return game.bag.shift();
+            + }
+            + game.next=draw();
+            + function spawn(){
+            +  const id=game.next, m=SHAPES[id]; game.next=draw();
+            +  game.piece={id,m,x:Math.floor((W-m[0].length)/2),y:0};game.over=collides(game.piece);
+            + }
+            + function collides(p){
+            +  return p.m.some((r,y)=>r.some((v,x)=>v&&(p.x+x<0||p.x+x>=W||p.y+y>=H||(p.y+y>=0&&!!game.board[p.y+y][p.x+x]))));
+            + }
+            + function move(dx,dy){
+            +  if(game.over)return false;
+            +  const p={...game.piece,x:game.piece.x+dx,y:game.piece.y+dy};
+            +  if(collides(p))return false;
+            +  game.piece=p;return true;
+            + }
+            + function rotate(){
+            +  if(game.over||game.piece.id==='X'||game.piece.id==='O')return false;
+            +  const cur=game.piece, m=cur.m[0].map((_,x)=>cur.m.map(r=>r[x]).reverse());
+            +  for(const [dx,dy] of [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1],[0,-2]]){
+            +   const p={...cur,m,x:cur.x+dx,y:cur.y+dy};
+            +   if(p.y>=0&&!collides(p)){game.piece=p;return true;}
+            +  }
+            +  return false;
+            + }
+            + function lock(){
+            +  const p=game.piece;
+            +  p.m.forEach((r,y)=>r.forEach((a,x)=>{if(a)game.board[p.y+y][p.x+x]=p.id;}));
+            +  game.cleared=game.board.flatMap((r,y)=>r.every(Boolean)?[{y,tiles:r.slice()}]:[]);
+            +  if(game.cleared.length){
+            +   const count=game.cleared.length;
+            +   game.board=game.board.filter(r=>!r.every(Boolean));
+            +   while(game.board.length<H)game.board.unshift(row());
+            +   game.score+=([0,100,300,500,800][count]??800)*(1+Math.floor(game.lines/8));
+            +   game.lines+=count;
+            +  }
+            +  spawn();return game.cleared;
+            + }
+            + function step(soft=false){if(game.over)return false;if(move(0,1)){if(soft)game.score++;return true;}lock();return false;}
+            + function drop(){if(game.over)return;while(move(0,1))game.score+=2;lock();}
+            + function ghost(){let p={...game.piece};while(!collides({...p,y:p.y+1}))p.y++;return p;}
+            + spawn();return Object.assign(game,{move,rotate,step,drop,ghost});
             +}
+            diff --git a/native/web/components/mine-tetris/game.d.mts b/native/web/components/mine-tetris/game.d.mts
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..d4ed8434a81e3686fb5a5321e6a20b12cbd3a28b
+            --- /dev/null
+            +++ b/native/web/components/mine-tetris/game.d.mts
+            @@ -0,0 +1 @@
+            +export function mountTetris(root: ShadowRoot): () => void;
+            diff --git a/native/web/components/mine-tetris/game.mjs b/native/web/components/mine-tetris/game.mjs
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..0d306ee1aa172b0ce8b6715b535a790a409c9697
+            --- /dev/null
+            +++ b/native/web/components/mine-tetris/game.mjs
+            @@ -0,0 +1,158 @@
+            +import {makeGame,SHAPES,W,H} from './engine.mjs';
+            +
+            +export function mountTetris(root){
+            + const $=s=>root.querySelector(s), board=$('#board'),ctx=board.getContext('2d'),nctx=$('#next').getContext('2d');
+            + const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+            + const palette={I:['#555e6d','#78e7df','#3c8b96'],J:['#526178','#88aafa','#4b5cbe'],L:['#64554d','#ffe071','#c98e38'],O:['#69696f','#a8a8ae','#515157'],S:['#895933','#9bc950','#537c32'],T:['#5b5265','#d7a7ef','#8b56ae'],Z:['#604a53','#fb8a72','#bc414a']};
+            + const cells=new Map();
+            + for(const [id,p] of [...Object.entries(palette),['X',null]]){
+            +  const c=document.createElement('canvas');c.width=c.height=24;const f=c.getContext('2d');
+            +  const rect=(color,x,y,w,h)=>{f.fillStyle=color;f.fillRect(x,y,w,h);};
+            +  if(id==='X'){
+            +   rect('#8c2524',1,1,22,22);rect('#c13c36',2,2,20,20);
+            +   for(let x=3;x<22;x+=5){rect('#f56d50',x,2,2,5);rect('#ee581f',x,16,2,5);}
+            +   rect('#f6ddbc',2,8,20,8);rect('#ffefc8',2,8,20,1);
+            +   const letters=[['111','010','010','010','010'],['101','111','111','111','101'],['111','010','010','010','010']];
+            +   letters.forEach((l,i)=>l.forEach((r,y)=>[...r].forEach((a,x)=>{if(a==='1')rect('#442222',5+i*5+x,10+y,1,1);})));
+            +  }else{
+            +   rect('#272734',1,1,22,22);rect(p[0],2,2,20,20);
+            +   for(let i=0;i<18;i++){const x=2+(i*29+id.charCodeAt(0))%18,y=2+(i*13)%18;rect(i%2?'#ffffff1d':'#06041338',x,y,2+(i%4),2+(i%3));}
+            +   if(id==='S'){
+            +    const dirt=['#a86d42','#633f26','#b37d50','#774c2e','#9b6036'];
+            +    for(let i=0;i<30;i++)rect(dirt[i%dirt.length],2+(i*11)%18,8+(i*7)%12,2+i%2,2);
+            +    rect(p[2],2,2,20,5);rect('#76a841',2,2,20,4);
+            +    for(const [x,w,h] of [[3,2,3],[6,2,1],[9,3,2],[13,2,3],[17,2,1],[20,2,2]])rect(p[2],x,7,w,h);
+            +    for(const x of [3,8,14,18])rect(p[1],x,3,3,2);
+            +   }else if(id==='O'){
+            +    for(const [x,y,w] of [[3,5,6],[13,7,7],[7,12,6],[15,16,5],[3,18,4]]){
+            +     rect(p[2],x,y+2,w,2);rect('#89898f',x,y,w,2);rect(p[1],x,y,Math.ceil(w/2),1);
+            +    }
+            +   }else{
+            +    for(const [x,y] of [[5,5],[14,6],[9,12],[16,16],[4,17]]){rect(p[2],x,y,4,4);rect(p[1],x,y,3,2);rect('#ffffff60',x,y,1,1);}
+            +   }
+            +  }
+            +  rect('#ffffff3c',2,2,20,1);rect('#0008',2,21,20,1);cells.set(id,c);
+            + }
+            + let game=makeGame(),mode='ready',fall=0,last=0,particles=[],best=0,drag=null;
+            + try{best=Math.max(0,Number(localStorage.getItem('mine-demo-best-1'))||0);}catch{}
+            + const overlay=$('#overlay'),pause=$('#pause'),start=$('#start');
+            + let previewId;
+            + function preview(){
+            +  if(previewId===game.next)return;previewId=game.next;
+            +  nctx.clearRect(0,0,64,64);nctx.imageSmoothingEnabled=false;
+            +  const m=SHAPES[game.next],s=15,x=(64-m[0].length*s)/2|0,y=(64-m.length*s)/2|0;
+            +  m.forEach((r,ry)=>r.forEach((v,rx)=>{if(v)nctx.drawImage(cells.get(game.next),x+rx*s,y+ry*s,s,s);}));
+            + }
+            + function stats(){
+            +  if(game.score>best){best=game.score;try{localStorage.setItem('mine-demo-best-1',String(best));}catch{}}
+            +  $('#score').textContent=game.score;$('#lines').textContent=game.lines;$('#best').textContent=best;preview();
+            + }
+            + function tile(id,x,y){ctx.drawImage(cells.get(id),x*24,y*24);}
+            + function piece(p,ghost=false){
+            +  p.m.forEach((r,y)=>r.forEach((a,x)=>{if(!a)return;const xx=p.x+x,yy=p.y+y;
+            +   if(ghost){ctx.strokeStyle='#b8d5ed75';ctx.lineWidth=1;ctx.strokeRect(xx*24+3.5,yy*24+3.5,17,17);}
+            +   else tile(p.id,xx,yy);
+            +  }));
+            + }
+            + function paint(){
+            +  ctx.fillStyle='#0e101d';ctx.fillRect(0,0,240,480);ctx.strokeStyle='#272439';ctx.lineWidth=1;ctx.beginPath();
+            +  for(let i=1;i<W;i++){ctx.moveTo(i*24+.5,0);ctx.lineTo(i*24+.5,480);}
+            +  for(let i=1;i<H;i++){ctx.moveTo(0,i*24+.5);ctx.lineTo(240,i*24+.5);}ctx.stroke();
+            +  game.board.forEach((r,y)=>r.forEach((id,x)=>{if(id)tile(id,x,y);}));
+            +  if(!game.over){if(mode!=='ready'&&game.ghost().y!==game.piece.y)piece(game.ghost(),true);piece(game.piece);}
+            +  for(const p of particles){ctx.globalAlpha=p.life/420;ctx.fillStyle=p.color;ctx.fillRect(p.x|0,p.y|0,p.size,p.size);}ctx.globalAlpha=1;
+            + }
+            + function setMode(m){
+            +  mode=m;drag=null;overlay.hidden=m==='playing';pause.disabled=m==='ready'||m==='over';pause.textContent=m==='paused'?'▶':'Ⅱ';pause.setAttribute('aria-label',m==='paused'?'Продолжить':'Пауза');
+            +  if(m==='paused'){ $('#heading').textContent='Передышка';$('#subtitle').textContent='Фигуры подождут.';start.textContent='Продолжить';}
+            +  if(m==='over'){ $('#heading').textContent='Шахта полна';$('#subtitle').textContent='Очки: '+game.score+'. Линии: '+game.lines+'.';start.textContent='Ещё раз';}
+            + }
+            + function after(){
+            +  for(const {y,tiles} of game.cleared.splice(0)){
+            +   if(reduce)continue;
+            +   tiles.forEach((id,x)=>{for(let k=0;k<5;k++)particles.push({x:x*24+6+Math.random()*12,y:y*24+10,vx:(Math.random()-.5)*140,vy:-40-Math.random()*100,life:420,size:2+(Math.random()*4|0),color:palette[id]?.[1]||'#f26a51'});});
+            +  }
+            +  stats();if(game.over)setMode('over');paint();
+            + }
+            + function action(a){
+            +  if(mode!=='playing')return;
+            +  if(a==='left'||a==='right')game.move(a==='left'?-1:1,0);
+            +  if(a==='rotate')game.rotate();
+            +  if(a==='drop'){drag=null;game.drop();fall=0;}
+            +  if(a==='down'){if(!game.step(true))drag=null;fall=0;}
+            +  after();
+            + }
+            + function actStart(){
+            +  if(mode==='paused'){fall=0;setMode('playing');return;}
+            +  game=makeGame();fall=0;particles=[];setMode('playing');after();
+            + }
+            + start.addEventListener('click',actStart);
+            + pause.addEventListener('click',()=>{if(mode==='playing')setMode('paused');else if(mode==='paused')actStart();});
+            + const stops=[];
+            + for(const button of root.querySelectorAll('[data-action]')){
+            +  button.addEventListener('click',()=>action(button.dataset.action));
+            +  let timer,rep,held=false;
+            +  if(button.dataset.action==='left'||button.dataset.action==='right'){
+            +   button.addEventListener('pointerdown',()=>{held=false;timer=setTimeout(()=>{held=true;action(button.dataset.action);rep=setInterval(()=>action(button.dataset.action),80);},260);});
+            +   const stop=()=>{clearTimeout(timer);clearInterval(rep);};stops.push(stop);
+            +   for(const event of ['pointerup','pointercancel','pointerleave','lostpointercapture'])button.addEventListener(event,stop);
+            +   button.addEventListener('click',e=>{if(held&&e.detail!==0){e.stopImmediatePropagation();held=false;}},true);
+            +  }
+            + }
+            + // Dragging the field moves only the current piece. Vertical gestures never drop it.
+            + board.addEventListener('pointerdown',e=>{
+            +  if(mode!=='playing'||!e.isPrimary||(e.pointerType!=='touch'&&e.pointerType!=='pen'))return;
+            +  const cell=board.getBoundingClientRect().width/W;
+            +  if(cell>0)drag={id:e.pointerId,x:e.clientX,y:e.clientY,anchor:e.clientX,cell,locked:false};
+            + });
+            + board.addEventListener('pointermove',e=>{
+            +  const d=drag;
+            +  if(!d||e.pointerId!==d.id||mode!=='playing')return;
+            +  if(!d.locked){
+            +   const x=Math.abs(e.clientX-d.x),y=Math.abs(e.clientY-d.y),slop=Math.min(7,d.cell*.45);
+            +   if(y>=slop&&y>=x){drag=null;return;}
+            +   if(x<slop||x<y*1.25)return;
+            +   d.locked=true;
+            +  }
+            +  let steps=Math.trunc((e.clientX-d.anchor)/d.cell);
+            +  const direction=Math.sign(steps);
+            +  if(!steps)return;
+            +  while(steps!==0){
+            +   if(!game.move(direction,0)){d.anchor=e.clientX;break;}
+            +   d.anchor+=direction*d.cell;steps-=direction;
+            +  }
+            +  paint();
+            + });
+            + for(const event of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
+            + const keydown=e=>{
+            +  if(e.altKey||e.ctrlKey||e.metaKey)return;
+            +  const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'down',' ':'drop'};
+            +  if(keys[e.key]&&mode==='playing'&&!(e.key===' '&&root.activeElement?.tagName==='BUTTON')){
+            +   e.preventDefault();if(!e.repeat||keys[e.key]==='left'||keys[e.key]==='right'||keys[e.key]==='down')action(keys[e.key]);
+            +  }else if(e.key==='Escape'||e.key.toLowerCase()==='p'){if(mode==='playing'||mode==='paused')pause.click();}
+            + };
+            + const pauseGame=()=>{if(mode==='playing')setMode('paused');};
+            + const visibility=()=>{if(document.hidden)pauseGame();};
+            + const lifecycle=e=>{if(e.detail!=='active')pauseGame();};
+            + root.addEventListener('keydown',keydown);
+            + document.addEventListener('visibilitychange',visibility);
+            + window.addEventListener('connect:native-lifecycle',lifecycle);
+            + let raf;
+            + function loop(now){
+            +  const dt=Math.min(70,now-(last||now));last=now;
+            +  if(mode==='playing'){
+            +   fall+=dt;const delay=Math.max(165,780-Math.floor(game.lines/5)*65);
+            +   if(fall>=delay){fall-=delay;if(!game.step())drag=null;after();}
+            +  }
+            +  if(particles.length){particles=particles.filter(p=>p.life>dt);for(const p of particles){p.life-=dt;p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.vy+=480*dt/1000;}paint();}
+            +  raf=requestAnimationFrame(loop);
+            + }
+            + stats();paint();start.disabled=false;raf=requestAnimationFrame(loop);
+            + return ()=>{
+            +  cancelAnimationFrame(raf);
+            +  for(const stop of stops)stop();
+            +  root.removeEventListener('keydown',keydown);
+            +  document.removeEventListener('visibilitychange',visibility);
+            +  window.removeEventListener('connect:native-lifecycle',lifecycle);
+            + };
+            +}
+            diff --git a/native/web/components/mine-tetris/stone.svg b/native/web/components/mine-tetris/stone.svg
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..2ea4ffb3192b32b37c30006d2282c7ab8f537673
+            --- /dev/null
+            +++ b/native/web/components/mine-tetris/stone.svg
+            @@ -0,0 +1 @@
+            +<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 40 40" shape-rendering="crispEdges"><path fill="#1e1c27" d="M0 0h40v40H0z"/><path fill="#282630" d="M3 0h12v5H3zM14 5h11v9H14zM29 2h10v12H29zM0 15h13v9H0zM22 17h12v11H22zM4 27h13v10H4zM22 33h14v7H22z"/><path fill="#13141e" d="M0 2h3v11H0zM7 9h8v7H7zM25 11h7v8h-7zM35 17h5v11h-5zM10 24h9v5h-9zM0 32h6v8H0zM32 29h8v7h-8z"/><path fill="#302832" d="M1 22h7v3H1zM17 0h8v3h-8zM20 24h9v4h-9zM10 30h6v3h-6zM24 33h9v4h-9z"/></svg>
+            diff --git a/native/web/components/mine-tetris/style.css b/native/web/components/mine-tetris/style.css
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..d492f1abf65ec43e774644d05e3aa9608b496317
+            --- /dev/null
+            +++ b/native/web/components/mine-tetris/style.css
+            @@ -0,0 +1,41 @@
+            +:host{color-scheme:dark;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0b111b;color:#f5f7fc;--line:#34445b;--board-w:min(67vw, 260px, 170px);--amber:#eab087}
+            +*{box-sizing:border-box}
+            +main{min-height:100%;background:radial-gradient(ellipse at 50% 25%,#1d2b3d 0%,#0e1621 55%,#090f18 100%);overscroll-behavior:none}
+            +main{width:min(100%,472px);margin:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+            +header,.stats,button,.preview,.panel{background:linear-gradient(155deg,#26394f,#151e2f);border:1px solid var(--line);border-radius:16px}
+            +header{height:60px;display:flex;align-items:center;justify-content:space-between;padding:6px 10px 6px 12px;box-shadow:0 6px 14px #0003}
+            +.brand{display:flex;align-items:center;gap:8px}.brand svg{width:37px}.kicker,.eyebrow{display:block;color:var(--amber);font-size:9px;font-weight:750;letter-spacing:.14em}.eyebrow{color:#f3b77f}
+            +h1{font-size:clamp(20px,5.7vw,25px);letter-spacing:-.03em;margin:2px 0 0}
+            +button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+            +button:active{background:#304d72;transform:translateY(1px)}button:focus-visible{outline:2px solid #6be4da;outline-offset:2px}
+            +.quiet{height:44px;width:44px;padding:0;border-radius:12px;font-size:19px;color:#c5d6ef}.quiet:disabled{opacity:.42;cursor:default}
+            +.stats{margin:8px 0;display:grid;grid-template-columns:repeat(3,1fr);height:52px;padding:6px;text-align:center}
+            +.stats>div+div{border-left:1px solid var(--line)}
+            +small{display:block;color:#b8c5d9;font-size:11px}.stats strong{font-variant-numeric:tabular-nums;font-size:20px;line-height:1.15}
+            +.mine{position:relative;display:grid;place-items:center;isolation:isolate;border-radius:16px;overflow:hidden;padding:7px 0;background-color:#1d1b25;background-image:linear-gradient(90deg,#090b1499,transparent 42%,#0a0b1499),url(stone.svg);background-size:auto,80px 80px;border:1px solid #312936}
+            +.well{width:var(--board-w);aspect-ratio:1/2;position:relative;isolation:isolate;border:1px solid #5b486c;border-radius:7px;overflow:hidden;box-shadow:0 0 18px #070710;background:#0b0c16}
+            +#board{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:pan-y}
+            +.torch{position:absolute;width:clamp(21px,8vw,34px);height:auto;top:51%;filter:drop-shadow(0 0 10px #fd852b) drop-shadow(0 0 21px #e06336);z-index:-1}
+            +.torch.left{left:4%}.torch.right{right:4%}
+            +.preview{position:absolute;top:12px;right:max(3px,calc((100% - var(--board-w))/10 - 2px));width:clamp(43px,13vw,60px);text-align:center;padding:5px 0;border-radius:9px;box-shadow:0 3px 10px #0006;z-index:2}
+            +.preview canvas{display:block;width:90%;height:auto;margin:0 auto;image-rendering:pixelated}.preview small{font-size:10px}
+            +.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#0b101977,#090d18aa);z-index:3;padding:6px}
+            +.overlay[hidden]{display:none}
+            +.panel{padding:16px 9px;width:100%;max-width:185px;text-align:center;box-shadow:0 8px 35px #000b}
+            +.panel h2{margin:4px 0 6px;font-size:clamp(17px,5vw,25px);letter-spacing:-.04em}
+            +.panel p{color:#c6d3e6;font-size:11px;margin:0 auto 13px;line-height:1.35;max-width:150px}
+            +#start{width:min(100%,135px);min-height:44px;padding:6px;background:#1f71d3;font-weight:750;border-color:#5098ef}
+            +.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+            +.controls button{height:clamp(48px,8vh,64px);border-radius:13px;display:grid;place-content:center;line-height:1.05;gap:3px;box-shadow:0 3px 8px #0004}
+            +.controls b{font-size:25px;font-weight:700}.controls span{font-size:10px;color:#bccce3}.hint{text-align:center;color:#a6b0c3;font-size:11px;margin:8px 0 0}
+            +@media(min-width:650px){main{padding-top:18px}}
+            +/* Leave room for the stats and all four controls at either iframe height. */
+            +:host([data-compact]) main{padding-block:5px}
+            +:host([data-compact]) header{height:48px}
+            +:host([data-compact]) .stats{height:42px;margin:6px 0;padding:4px}
+            +:host([data-compact]) .stats strong{font-size:17px}
+            +:host([data-compact]) .mine{padding:5px 0}
+            +:host([data-compact]) .controls{margin-top:6px}
+            +:host([data-compact]) .hint{margin-top:5px}
+            +
+            +#start:disabled{opacity:.55;cursor:default}
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
-          patch="$RUNNER_TEMP/connect-android-runner-ota.patch"
+          patch="$RUNNER_TEMP/connect-android-tetris-ota.patch"
           printf '%s' "$CONNECT_RUNNER_PATCH" > "$patch"
-          echo "6562fe891580f228bb7f4121c580b65e8a47afb68433815a427e707c1a257bcb  $patch" | sha256sum --check
+          echo "f7106be776fc6b8702b3b29fc80b86e0dd768d34e15c44084b3c16ae45bbc293  $patch" | sha256sum --check
           sha256sum --check <<'EXPECTED_BASE'
-          6619a6a76490a0a7566a5ecc3fa9ecf66a42c07b86ffa507e448a87f378db32b  native/PARITY_SOURCE_LOCK.json
-          1fd547e56f99d39e6752acc6ca577af1cb2ee3ee7a5168a1b497587028a0b11a  native/web/components/ConnectSonicRunner.tsx
+          ca8ca4233ac7bf405c0a03b3a194b580b604fa925971bff3edef819114255186  native/PARITY_SOURCE_LOCK.json
+          83b85575238e974f48db6722098059b45504657ca359b7ce22a151bfb9e13dec  native/tests/sonic-runner-ota.test.cjs
+          eacb509aa275a38bc068f92571085df7253e217683f00e0aa99d34c1f338fd69  native/web/components/ConnectSonicRunner.tsx
           EXPECTED_BASE
           git apply --check --index "$patch"
           git apply --index "$patch"
+          sha256sum --check <<'EXPECTED_RESULT'
+          d9142b9b48b164f6a8b06e1f8955c19f192e24c00cc3203b9d5cbd56773a08e6  native/PARITY_SOURCE_LOCK.json
+          f29e90d7da5e41c57a48f9f631f0a9c6660baffc2878d588797567d68873410f  native/tests/sonic-runner-ota.test.cjs
+          dbe3fd6c6d252cdf7d687de16a56702a006ce6010a8beb095135e9b8393e574f  native/tests/tetris-ota-browser.test.cjs
+          bfd1004b5a175f3bedc36dd6f58de22c2f33c8401abbdca53d5996d2af37812c  native/web/components/ConnectMineTetris.tsx
+          f37d1d65986609074f9e2f27c6e900d5fa45f1a8b0f18b41a397a18dc523a9b4  native/web/components/ConnectSonicRunner.tsx
+          b24e2541614813609fa524a487ecc745f07dd678aca0f4c3310794793dcca679  native/web/components/mine-tetris/board.html
+          14e181aecd551c44b0a607aa906d81d15416b3ee75be8db8d0ceee808d51a882  native/web/components/mine-tetris/engine.mjs
+          97f242800a210da57be0e26876135f39bbe36887438594b37eb6ebe5b229975e  native/web/components/mine-tetris/game.d.mts
+          75ddb6d62cdf516f098ac9124065af03d2c327a43a634ccc861f80ec19a61552  native/web/components/mine-tetris/game.mjs
+          4357444012bc3541cff5f2cf4201fc8686b634c31635e05f7f879815d7c59f35  native/web/components/mine-tetris/stone.svg
+          c80ca512769251c126bc6a9189e53c557d4ef8ac160c2aa78430b053899e60c3  native/web/components/mine-tetris/style.css
+          EXPECTED_RESULT
           git diff --cached --check
       - name: Check web UI, regressions and the published APK compatibility
         working-directory: native
@@ -585,7 +725,7 @@ jobs:
           npx --no-install playwright-core install --with-deps chromium
           export CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")"
           test -x "$CHROMIUM_PATH"
-          node tests/sonic-runner-ota.test.cjs
+          node --test tests/sonic-runner-ota.test.cjs tests/tetris-ota-browser.test.cjs
       - name: Commit only the verified OTA sources and start the existing release workflow
         env:
           GH_TOKEN: ${{ github.token }}
@@ -594,9 +734,9 @@ jobs:
           git diff --cached --check
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "feat(android): port five runner heroes and day-night lighting"
+          git commit -m "feat(android): bundle offline Mine Tetris"
           git push origin HEAD:refs/heads/main
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           gh workflow run connect-android-parity-release.yml --repo "$GITHUB_REPOSITORY" --ref main \
             -f mode=ota -f previous_release=connect-android-v3.0.9-b27 \
-            -f 'message=Connect Android: five original runner heroes and day-night lighting'
+            -f 'message=Connect Android: Mine Tetris with touch controls, fullscreen, grass and stone'
