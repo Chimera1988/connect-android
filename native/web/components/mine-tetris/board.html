@@ -1,0 +1,18 @@
+<main>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#8e5732" d="M2 12h2v2H2zM4 10h2v2H4zM6 8h2v2H6zM8 6h2v2H8z"/><path fill="#51e5d4" d="M2 2h7v2H2zM8 4h3v2H8zM10 6h3v2h-3zM12 8h2v5h-2z"/><path fill="#147b7f" d="M3 4h5v1H3zM10 8h2v4h-1V9h-1z"/></svg><div><span class="kicker">МИНИ-ИГРЫ CONNECT</span><h1>Тетрис в шахте</h1></div></div><button id="pause" class="quiet" type="button" disabled aria-label="Пауза">Ⅱ</button></header>
+<div class="stats"><div><small>Очки</small><strong id="score">0</strong></div><div><small>Линии</small><strong id="lines">0</strong></div><div><small>Рекорд</small><strong id="best">0</strong></div></div>
+<div class="mine">
+  <svg class="torch left" viewBox="0 0 16 30" shape-rendering="crispEdges" aria-hidden="true"><path fill="#473023" d="M5 19h8v11H5z"/><path fill="#9b5b32" d="M6 13h5v14H6z"/><path fill="#bd7740" d="M6 14h2v11H6z"/><path fill="#ef702f" d="M4 7h3V2h3v6h3v5h-2v3H5v-2H3v-4h1z"/><path fill="#ffc470" d="M6 8h2V5h2v6h2v3H5v-3h1z"/><path fill="#fff3ac" d="M7 10h3v5H7z"/></svg>
+  <div class="well"><canvas id="board" width="240" height="480" aria-label="Игровое поле, 10 на 20 клеток"></canvas><div class="overlay" id="overlay"><div class="panel"><span class="eyebrow">ПОД ЗЕМЛЁЙ</span><h2 id="heading">Спускаемся?</h2><p id="subtitle">Собирай полные ряды. Иногда попадётся одиночный кубик TNT.</p><button id="start" type="button" disabled>Играть</button></div></div></div>
+  <div class="preview"><small>Далее</small><canvas id="next" width="64" height="64" aria-label="Следующая фигура"></canvas></div>
+  <svg class="torch right" viewBox="0 0 16 30" shape-rendering="crispEdges" aria-hidden="true"><path fill="#473023" d="M5 19h8v11H5z"/><path fill="#9b5b32" d="M6 13h5v14H6z"/><path fill="#bd7740" d="M6 14h2v11H6z"/><path fill="#ef702f" d="M4 7h3V2h3v6h3v5h-2v3H5v-2H3v-4h1z"/><path fill="#ffc470" d="M6 8h2V5h2v6h2v3H5v-3h1z"/><path fill="#fff3ac" d="M7 10h3v5H7z"/></svg>
+</div>
+<div class="controls" aria-label="Управление">
+<button type="button" data-action="left" aria-label="Влево"><b>←</b><span>Влево</span></button>
+<button type="button" data-action="right" aria-label="Вправо"><b>→</b><span>Вправо</span></button>
+<button type="button" data-action="rotate" aria-label="Поворот"><b>⟳</b><span>Поворот</span></button>
+<button type="button" data-action="drop" aria-label="Сброс"><b>↓</b><span>Сброс</span></button>
+</div>
+<p class="hint">TNT заполняет одну клетку и не взрывается.</p>
+<noscript>Для игры нужен JavaScript.</noscript>
+</main>

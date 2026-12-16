@@ -218,7 +218,7 @@
     "web/components/ConnectProfileMedia.tsx": "1036c5339edb27dcb1430424613ef2d939974365b58a909ae3853b14b1610082",
     "web/components/ConnectPushGuardian.tsx": "9556e6c438e0ef1eae4dfc260e11778075c06dd24b02f28f49d42b0754f2f8a7",
     "web/components/ConnectRecordingBar.tsx": "4603cc7a5090d6ef18b673f948d2ad15d0981248270327a4fc5b0c1549f680c6",
-    "web/components/ConnectSonicRunner.tsx": "eacb509aa275a38bc068f92571085df7253e217683f00e0aa99d34c1f338fd69",
+    "web/components/ConnectSonicRunner.tsx": "f37d1d65986609074f9e2f27c6e900d5fa45f1a8b0f18b41a397a18dc523a9b4",
     "web/components/ConnectSplashScreen.tsx": "c445b84d86b8cf46eb1e1b5eed4af21e25ad2977c9afcbb51c7348d400a337f8",
     "web/components/ConnectUiCoordinator.tsx": "25cada3209eae2a037856cde9a5b80fc335a2703790ff7329184657985fcb40e",
     "web/components/ConnectWebPushDiagnostics.tsx": "334067493bb2639620234de2a7b17638b6d83cfe4445f8b4fda01a2111ed8632",
@@ -417,9 +417,18 @@
     "src/ConnectOtaNetwork.ts": "6b68e76f5c551d1e7bc520b09b3c87a3ad3c272b04e3ea70c52a0780ebde6646",
     "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3",
     "web/components/runner-heroes.ts": "733bbd9eb30cfc75a2a1078a2c5a87ee6e561aa5c9f0b37979d90f82d46b1924",
-    "tests/sonic-runner-ota.test.cjs": "83b85575238e974f48db6722098059b45504657ca359b7ce22a151bfb9e13dec"
+    "tests/sonic-runner-ota.test.cjs": "f29e90d7da5e41c57a48f9f631f0a9c6660baffc2878d588797567d68873410f",
+    "tests/tetris-ota-browser.test.cjs": "dbe3fd6c6d252cdf7d687de16a56702a006ce6010a8beb095135e9b8393e574f",
+    "web/components/ConnectMineTetris.tsx": "bfd1004b5a175f3bedc36dd6f58de22c2f33c8401abbdca53d5996d2af37812c",
+    "web/components/mine-tetris/board.html": "b24e2541614813609fa524a487ecc745f07dd678aca0f4c3310794793dcca679",
+    "web/components/mine-tetris/engine.mjs": "14e181aecd551c44b0a607aa906d81d15416b3ee75be8db8d0ceee808d51a882",
+    "web/components/mine-tetris/game.d.mts": "97f242800a210da57be0e26876135f39bbe36887438594b37eb6ebe5b229975e",
+    "web/components/mine-tetris/game.mjs": "75ddb6d62cdf516f098ac9124065af03d2c327a43a634ccc861f80ec19a61552",
+    "web/components/mine-tetris/stone.svg": "4357444012bc3541cff5f2cf4201fc8686b634c31635e05f7f879815d7c59f35",
+    "web/components/mine-tetris/style.css": "c80ca512769251c126bc6a9189e53c557d4ef8ac160c2aa78430b053899e60c3"
   },
   "scopedPwaSources": {
-    "runner": "9ef049d216414daa0e6100d842a10a982519eff6"
+    "runner": "9ef049d216414daa0e6100d842a10a982519eff6",
+    "tetris": "5ddeac47c499e91e48eb580440dd70fe9913c6e9"
   }
 }

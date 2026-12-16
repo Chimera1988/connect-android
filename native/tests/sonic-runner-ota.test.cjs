@@ -49,6 +49,7 @@ if (require.main === module) test('Android WebView UI → choose any hero → pl
     await page.addInitScript(() => localStorage.setItem('connect-sonic-runner-best-v1', '7110'));
     await page.goto('http://runner.test/');
     await page.getByRole('button', { name: /Если скучно/ }).tap();
+    await page.getByRole('button', { name: /^Соник/ }).tap();
     const picker = page.getByRole('heading', { name: 'Выбери героя' });
     await picker.waitFor({ timeout: 3500 });
     assert.equal(await page.locator('.connect-runner-frame canvas').count(), 0);

@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { drawGuestHero, HEROES, type HeroId } from './runner-heroes';
+
+const MineTetris = lazy(() => import('./ConnectMineTetris'));
 
 /**
  * A self-contained retro Sonic-themed jump runner for Connect.
@@ -307,6 +309,8 @@ export default function ConnectSonicRunner() {
   const [main, setMain] = useState<Element | null>(null);
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [screen, setScreen] = useState<'games' | 'sonic' | 'tetris'>('games');
+  const [tetrisFullscreen, setTetrisFullscreen] = useState(false);
   const [hero, setHero] = useState<HeroId>('sonic');
   const selectedHero = HEROES.find(option => option.id === hero) ?? HEROES[0];
   const [mode, setMode] = useState<Mode>('ready');
@@ -337,6 +341,13 @@ export default function ConnectSonicRunner() {
   }, []);
 
   useEffect(() => { if (open && !menu) setOpen(false); }, [open, menu]);
+  useEffect(() => {
+    if (!open || !main) return;
+    main.classList.add('connect-minigames-parent');
+    main.classList.toggle('is-tetris-fullscreen', screen === 'tetris' && tetrisFullscreen);
+    return () => main.classList.remove('connect-minigames-parent', 'is-tetris-fullscreen');
+  }, [open, main, screen, tetrisFullscreen]);
+
 
   const finish = useCallback(() => {
     if (modeRef.current !== 'running') return;
@@ -370,7 +381,10 @@ export default function ConnectSonicRunner() {
     } catch { bestRef.current = 0; setBest(0); }
     game.current = newGame();
     modeRef.current = 'ready'; setMode('ready'); setScore(0); setRings(0);
-    setPlaying(false); setOpen(true);
+    setPlaying(false);
+    setTetrisFullscreen(false);
+    setScreen('games');
+    setOpen(true);
   };
 
   const closeGame = () => { setOpen(false); modeRef.current = 'ready'; };
@@ -382,8 +396,25 @@ export default function ConnectSonicRunner() {
     setPlaying(false);
   };
 
+  const showGames = useCallback(() => {
+    modeRef.current = 'ready'; setMode('ready'); setPlaying(false); setScreen('games');
+    game.current = newGame(); setScore(0); setRings(0);
+  }, []);
+
   useEffect(() => {
-    if (!open || !playing || !main) return;
+    if (!open || !menu) return;
+    const back = (event: Event) => {
+      event.stopImmediatePropagation();
+      if (screen === 'tetris' && tetrisFullscreen) setTetrisFullscreen(false);
+      else if (screen !== 'games') showGames();
+      else setOpen(false);
+    };
+    window.addEventListener('connect:android-back', back, true);
+    return () => window.removeEventListener('connect:android-back', back, true);
+  }, [open, menu, screen, tetrisFullscreen, showGames]);
+
+  useEffect(() => {
+    if (!open || screen !== 'sonic' || !playing || !main) return;
     const el = canvas.current;
     if (!el) return;
     const ctx = el.getContext('2d');
@@ -473,7 +504,7 @@ export default function ConnectSonicRunner() {
       window.removeEventListener('resize', resize);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, playing, main, hero, finish, jump]);
+  }, [open, screen, playing, main, hero, finish, jump]);
 
   return <>
     <style>{`
@@ -498,9 +529,26 @@ export default function ConnectSonicRunner() {
       .connect-app.light .settings-menu > div.connect-runner-settings-item {
         background: linear-gradient(135deg, rgba(255,255,255,.88), rgba(232,240,249,.72));
       }
-      .connect-app .connect-runner-screen { position:absolute; inset:0; z-index:8; display:flex;flex-direction:column; min-width:0; min-height:0; padding:13px 9px max(12px,env(safe-area-inset-bottom)); background:linear-gradient(155deg,color-mix(in srgb,var(--bg) 93%,#174672),color-mix(in srgb,var(--bg) 93%,#096c66)); overflow-y:auto; overscroll-behavior:contain; color:var(--text); }
-      .connect-app .main-view:has(>.connect-runner-screen) { position:relative; }
+      .connect-app .connect-runner-screen { position:absolute; inset:0; z-index:8; display:flex;flex-direction:column; min-width:0; min-height:0; padding:13px 9px max(12px,env(safe-area-inset-bottom)); background:var(--bg); background:linear-gradient(155deg,color-mix(in srgb,var(--bg) 93%,#174672),color-mix(in srgb,var(--bg) 93%,#096c66)); overflow-y:auto; overscroll-behavior:contain; color:var(--text); }
+      .connect-app .main-view.connect-minigames-parent { position:relative; }
       .connect-runner-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 6px 12px; }
+      .connect-minigames-return { display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+      .connect-minigames-root .connect-runner-head { flex:none; }
+      .connect-minigames-list { display:grid; gap:10px; width:min(100%,520px); margin:0 auto; padding:6px; }
+      .connect-minigames-card { text-align:left; display:flex; align-items:center; gap:12px; min-height:82px; padding:11px 12px; border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border)); border-radius:17px; background:color-mix(in srgb,var(--bg) 77%,#426994); color:var(--text); cursor:pointer; font:inherit; }
+      .connect-minigames-card small { display:block; margin-top:4px; color:var(--muted); line-height:1.35; }
+      .connect-minigames-card :is(svg,canvas) { flex:none; width:49px; height:49px; image-rendering:pixelated; }
+      .connect-app .connect-minigames-tetris { padding:5px 4px 2px; overflow:hidden; }
+      .connect-minigames-tetris .connect-runner-head { margin:0 6px 4px; }
+      .connect-minigames-tetris .connect-runner-head h2 { font-size:clamp(18px,4.7vw,22px); }
+      .connect-app > .main-view.is-tetris-fullscreen + .bottom-nav { display:none; }
+      .connect-app .connect-tetris-fullscreen { padding-bottom:max(2px,env(safe-area-inset-bottom)); }
+      .connect-tetris-fullscreen .connect-minigames-return > button:not(.connect-tetris-expand) { display:none; }
+      .connect-minigames-tetris .connect-minigames-return > button { padding-inline:clamp(7px,2.4vw,14px); }
+      .connect-minigames-tetris .connect-minigames-return > .connect-tetris-expand {
+        width:44px; height:44px; padding:0; display:grid; place-items:center;
+      }
+      .connect-native-mine-tetris { display:block; width:100%; min-height:0; flex:1 1 0; border-radius:13px; overflow:auto; background:#0b111b; }
       .connect-runner-head h2 { margin:0; font-size:clamp(23px,5.4vw,29px); font-weight:760; }
       .connect-runner-head button { border:1px solid rgba(180,211,240,.19); background:rgba(63,88,114,.17); color:var(--text); padding:9px 14px; border-radius:14px; font-weight:600; font-size:13px; }
       .connect-runner-subtitle { margin:0 6px 12px; color:var(--muted); font-size:12px; }
@@ -531,13 +579,35 @@ export default function ConnectSonicRunner() {
     {menu && createPortal(<div className="connect-runner-settings-item">
       <button type="button" className="settings-menu-row" onClick={openGame}>
         <span className="setting-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8.5h12a3.5 3.5 0 0 1 3.3 2.4l1.2 5a2.5 2.5 0 0 1-4 2.7l-3.2-2.6H8.7l-3.2 2.6a2.5 2.5 0 0 1-4-2.7l1.2-5A3.5 3.5 0 0 1 6 8.5Z"/><path d="M7.5 11.5v4m-2-2h4"/><circle cx="16" cy="12" r=".75" fill="currentColor" stroke="none"/><circle cx="18.5" cy="14.5" r=".75" fill="currentColor" stroke="none"/></svg></span>
-        <span><strong>Если скучно</strong><small>Прыжки, роботы и кольца</small></span>
+        <span><strong>Если скучно</strong><small>Соник и тетрис в шахте</small></span>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       </button>
     </div>, menu)}
-    {open && main && createPortal(<section key={playing ? 'game' : 'picker'} className="connect-runner-screen" aria-label="Мини-игра «Если скучно»">
-      <header className="connect-runner-head"><h2>Если скучно 🎮</h2><button type="button" onClick={closeGame}>Закрыть</button></header>
-      {!playing ? <div className="connect-runner-picker">
+    {open && main && createPortal(<section key={screen === 'sonic' && playing ? 'run' : screen}
+      className={'connect-runner-screen connect-minigames-root' + (screen === 'tetris' ? ' connect-minigames-tetris' + (tetrisFullscreen ? ' connect-tetris-fullscreen' : '') : '')} aria-label="Мини-игры «Если скучно»">
+      <header className="connect-runner-head"><h2>{screen === 'tetris' ? 'Если скучно' : 'Если скучно 🎮'}</h2><div className="connect-minigames-return">
+        {screen === 'tetris' && <button type="button" className="connect-tetris-expand"
+          aria-label={tetrisFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+          title={tetrisFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+          onClick={() => setTetrisFullscreen(active => !active)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={tetrisFullscreen ? 'M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6' : 'M3 9V3h6m12 6V3h-6M3 15v6h6m12-6v6h-6'} />
+          </svg>
+        </button>}
+        {screen !== 'games' && <button type="button" onClick={showGames}>К играм</button>}
+        <button type="button" onClick={closeGame}>Закрыть</button>
+      </div></header>
+      {screen === 'games' ? <div className="connect-minigames-list" role="group" aria-label="Выбери игру">
+        <button type="button" className="connect-minigames-card" onClick={() => setScreen('sonic')}>
+          <HeroPortrait hero="sonic" /><span><strong>Соник</strong><small>Прыжки, роботы и кольца</small></span>
+        </button>
+        <button type="button" className="connect-minigames-card" onClick={() => setScreen('tetris')}>
+          <svg width="49" height="49" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+            <path fill="#756656" d="M1 1h14v10h-5v5H6v-5H1z" /><path fill="#4a3e3b" d="M1 5h14v1H1zM1 10h14v1H1zM5 1h1v10H5zM10 1h1v15h-1zM6 15h5v1H6z" /><path fill="#6fe0cc" d="M2 2h2v1H2zM7 3h2v1H7zM12 2h2v1h-2zM3 7h2v1H3zM7 8h2v1H7zM12 7h2v1h-2zM7 13h2v1H7z" />
+          </svg><span><strong>Тетрис в шахте</strong><small>Блоки руды, факелы и редкие кубики TNT</small></span>
+        </button>
+      </div> : screen === 'tetris' ? <Suspense fallback={<p role="status">Открываем тетрис…</p>}><MineTetris /></Suspense> : !playing ? <div className="connect-runner-picker">
         <h3>Выбери героя</h3>
         <p>Пять героев против роботов доктора Эггмана. У всех одинаковые правила, а рекорд общий.</p>
         <div className="connect-runner-heroes" role="group" aria-label="Герои">
