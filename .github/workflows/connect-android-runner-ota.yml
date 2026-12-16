@@ -1,0 +1,602 @@
+name: Connect Android | Install runner OTA sources
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/connect-android-runner-ota.yml]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: connect-android-runner-ota-install
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'Chimera1988/connect-android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - name: Apply exact web runner patch
+        env:
+          CONNECT_RUNNER_PATCH: |2
+            diff --git a/native/PARITY_SOURCE_LOCK.json b/native/PARITY_SOURCE_LOCK.json
+            index 3313721..52830e1 100644
+            --- a/native/PARITY_SOURCE_LOCK.json
+            +++ b/native/PARITY_SOURCE_LOCK.json
+            @@ -218,7 +218,7 @@
+                 "web/components/ConnectProfileMedia.tsx": "1036c5339edb27dcb1430424613ef2d939974365b58a909ae3853b14b1610082",
+                 "web/components/ConnectPushGuardian.tsx": "9556e6c438e0ef1eae4dfc260e11778075c06dd24b02f28f49d42b0754f2f8a7",
+                 "web/components/ConnectRecordingBar.tsx": "4603cc7a5090d6ef18b673f948d2ad15d0981248270327a4fc5b0c1549f680c6",
+            -    "web/components/ConnectSonicRunner.tsx": "1fd547e56f99d39e6752acc6ca577af1cb2ee3ee7a5168a1b497587028a0b11a",
+            +    "web/components/ConnectSonicRunner.tsx": "eacb509aa275a38bc068f92571085df7253e217683f00e0aa99d34c1f338fd69",
+                 "web/components/ConnectSplashScreen.tsx": "c445b84d86b8cf46eb1e1b5eed4af21e25ad2977c9afcbb51c7348d400a337f8",
+                 "web/components/ConnectUiCoordinator.tsx": "25cada3209eae2a037856cde9a5b80fc335a2703790ff7329184657985fcb40e",
+                 "web/components/ConnectWebPushDiagnostics.tsx": "334067493bb2639620234de2a7b17638b6d83cfe4445f8b4fda01a2111ed8632",
+            @@ -415,6 +415,11 @@
+                 "tests/logout-notifications.test.cjs": "ad7e24b7527fc9434d8f10865aad4702bbcfaf65b4139f3823ff574f7e04d0f3",
+                 "tests/connect-ota-progress-20261119.test.cjs": "b636b6c583f6409e0ab1b68c4ba9eb47a9937ac20413f8d77b95214521668131",
+                 "src/ConnectOtaNetwork.ts": "6b68e76f5c551d1e7bc520b09b3c87a3ad3c272b04e3ea70c52a0780ebde6646",
+            -    "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3"
+            +    "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3",
+            +    "web/components/runner-heroes.ts": "733bbd9eb30cfc75a2a1078a2c5a87ee6e561aa5c9f0b37979d90f82d46b1924",
+            +    "tests/sonic-runner-ota.test.cjs": "83b85575238e974f48db6722098059b45504657ca359b7ce22a151bfb9e13dec"
+            +  },
+            +  "scopedPwaSources": {
+            +    "runner": "9ef049d216414daa0e6100d842a10a982519eff6"
+               }
+             }
+            diff --git a/native/tests/sonic-runner-ota.test.cjs b/native/tests/sonic-runner-ota.test.cjs
+            new file mode 100644
+            index 0000000..e9c6a25
+            --- /dev/null
+            +++ b/native/tests/sonic-runner-ota.test.cjs
+            @@ -0,0 +1,124 @@
+            +const assert = require('node:assert/strict');
+            +const fs = require('node:fs');
+            +const path = require('node:path');
+            +const test = require('node:test');
+            +const ts = require('typescript');
+            +const { chromium } = require('playwright-core');
+            +const root = path.join(__dirname, '..');
+            +
+            +function runnerFixture() {
+            +  const sources = {};
+            +  for (const [id, file] of Object.entries({
+            +    react: 'react/cjs/react.production.js',
+            +    'react/jsx-runtime': 'react/cjs/react-jsx-runtime.production.js',
+            +    'react-dom': 'react-dom/cjs/react-dom.production.js',
+            +    'react-dom/client': 'react-dom/cjs/react-dom-client.production.js',
+            +    scheduler: 'scheduler/cjs/scheduler.production.js',
+            +  })) sources[id] = fs.readFileSync(path.join(root, 'node_modules', file), 'utf8');
+            +  for (const [id, name] of [['runner', 'ConnectSonicRunner'], ['./runner-heroes', 'runner-heroes']]) {
+            +    const file = path.join(root, 'web', 'components', name + (id === 'runner' ? '.tsx' : '.ts'));
+            +    if (fs.existsSync(file)) sources[id] = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+            +      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+            +    }).outputText;
+            +    if (id === 'runner') sources[id] += '\nmodule.exports.renderScene = drawScene; module.exports.createGame = newGame;';
+            +  }
+            +  return `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            +  <style>body{margin:0}.connect-app{--bg:#0d141e;--text:#fff;--muted:#aab8ca;--accent:#007cec;--wave-secondary:#246ea8}.main-view{height:100dvh;position:relative}*,*::before,*::after{box-sizing:border-box}</style>
+            +  <div class="connect-app"><div class="main-view"><div class="settings-content"><div class="settings-menu"></div></div></div></div><div id="mount"></div>
+            +  <script>
+            +    const modules = {${Object.entries(sources).map(([id, source]) => JSON.stringify(id) + ':(require,module,exports)=>{\n' + source + '\n}').join(',')}};
+            +    const cache = {};
+            +    function load(id) { if (!cache[id]) { const module = cache[id] = {exports:{}}; modules[id](load,module,module.exports); } return cache[id].exports; }
+            +    window.renderRunnerScene = (canvas, score) => {
+            +      const {renderScene, createGame} = load('runner');
+            +      const game = {...createGame(), score};
+            +      game.rings = [{x: 177, y: 306, taken: false, id: 1}];
+            +      renderScene(canvas.getContext('2d'), canvas.width, canvas.height, game, 'running', 'sonic');
+            +    };
+            +    load('react-dom/client').createRoot(document.getElementById('mount')).render(load('react').createElement(load('runner').default));
+            +  </script></html>`;
+            +}
+            +module.exports = runnerFixture;
+            +if (require.main === module) test('Android WebView UI → choose any hero → play → change hero', { timeout: 45000 }, async () => {
+            +  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+            +  try {
+            +    const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+            +    const errors = [];
+            +    page.on('pageerror', e => errors.push(e.message));
+            +    await page.route('http://runner.test/', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: runnerFixture() }));
+            +    await page.addInitScript(() => localStorage.setItem('connect-sonic-runner-best-v1', '7110'));
+            +    await page.goto('http://runner.test/');
+            +    await page.getByRole('button', { name: /Если скучно/ }).tap();
+            +    const picker = page.getByRole('heading', { name: 'Выбери героя' });
+            +    await picker.waitFor({ timeout: 3500 });
+            +    assert.equal(await page.locator('.connect-runner-frame canvas').count(), 0);
+            +    const portraits = new Set(await page.locator('.connect-runner-hero canvas').evaluateAll(canvases => canvases.map(c => c.toDataURL())));
+            +    assert.equal(portraits.size, 5, 'each hero must have a distinct pixel sprite');
+            +    const colors = {
+            +      'Соник': [20, 104, 234], 'Тейлз': [251, 164, 55], 'Наклз': [235, 64, 84],
+            +      'Шедоу': [51, 52, 75], 'Эми Роуз': [243, 120, 185],
+            +    };
+            +    for (const name of ['Соник', 'Тейлз', 'Наклз', 'Шедоу', 'Эми Роуз']) {
+            +      const choice = page.getByRole('button', { name, exact: true });
+            +      await choice.tap();
+            +      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+            +      await page.getByRole('button', { name: /Играть/ }).tap();
+            +      assert.equal(await picker.count(), 0);
+            +      assert.equal(await page.getByText('7110', { exact: true }).count(), 1);
+            +      const canvas = page.getByLabel('Игровое поле: ' + name + '. Нажмите, чтобы прыгнуть.');
+            +      await canvas.waitFor();
+            +      await page.waitForFunction(expected => {
+            +        const c = document.querySelector('.connect-runner-frame canvas');
+            +        if (!c) return false;
+            +        const scale = Math.min(window.devicePixelRatio || 1, 2);
+            +        const ground = c.height - 59 * scale;
+            +        const pixels = c.getContext('2d').getImageData(57 * scale, ground - 58 * scale, 54 * scale, 58 * scale).data;
+            +        for (let i = 0; i < pixels.length; i += 4) {
+            +          if (pixels[i + 3] === 255 && expected.every((channel, j) => Math.abs(channel - pixels[i + j]) < 22)) return true;
+            +        }
+            +        return false;
+            +      }, colors[name], { timeout: 3500 });
+            +      await page.getByRole('button', { name: /Начать/ }).tap();
+            +      await page.getByRole('button', { name: /Прыжок/ }).waitFor();
+            +      await canvas.tap();
+            +      await page.getByRole('button', { name: 'Сменить героя' }).tap();
+            +      await picker.waitFor();
+            +    }
+            +    await page.getByRole('button', { name: 'Закрыть' }).tap();
+            +    assert.equal(await picker.count(), 0);
+            +    assert.deepEqual(errors, []);
+            +  } finally { await browser.close(); }
+            +});
+            +
+            +if (require.main === module) test('Android runner lighting blends continuously from day to night and back by score', async () => {
+            +  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+            +  try {
+            +    const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
+            +    await page.setContent(runnerFixture());
+            +    const frames = await page.evaluate(() => {
+            +      const canvas = document.createElement('canvas');
+            +      canvas.width = 320; canvas.height = 420;
+            +      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            +      const rgb = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+            +      return Array.from({length: 42}, (_, i) => i * 250).map(score => {
+            +        window.renderRunnerScene(canvas, score);
+            +        return { sky: rgb(3, 10), grass: rgb(3, 358), ring: rgb(176, 296) };
+            +      });
+            +    });
+            +    const [day, night, nextDay] = [frames[0], frames[20], frames[40]];
+            +    const light = rgb => rgb[0] + rgb[1] + rgb[2];
+            +    assert.ok(light(day.sky) - light(night.sky) > 250, 'the sky is visibly dark by 5000 points');
+            +    assert.ok(light(day.grass) - light(night.grass) > 100, 'the scenery darkens, not just the sky');
+            +    assert.deepEqual(nextDay, day, 'the scene returns to its starting daylight at 10000');
+            +    assert.deepEqual(frames[41], frames[1], 'day and night repeat on a longer run');
+            +    for (const [offset, frame] of frames.slice(1).entries()) {
+            +      for (const layer of ['sky', 'grass']) {
+            +        assert.ok(frame[layer].every((v, j) => Math.abs(v - frames[offset][layer][j]) < 26),
+            +          'lighting should not snap between neighboring scores');
+            +      }
+            +    }
+            +    assert.ok(new Set(frames.slice(0, 21).map(frame => frame.sky.join(','))).size >= 15, 'many dusk shades appear during the fade');
+            +    assert.deepEqual(night.ring, day.ring, 'the gold ring is not dimmed with the background');
+            +    assert.ok(day.ring[0] >= 240 && day.ring[1] >= 200, 'the sampled pixel belongs to the gold ring');
+            +  } finally { await browser.close(); }
+            +});
+            diff --git a/native/web/components/ConnectSonicRunner.tsx b/native/web/components/ConnectSonicRunner.tsx
+            index 6a4e6b0..2a2d4e6 100644
+            --- a/native/web/components/ConnectSonicRunner.tsx
+            +++ b/native/web/components/ConnectSonicRunner.tsx
+            @@ -2,6 +2,7 @@
+             
+             import { useCallback, useEffect, useRef, useState } from 'react';
+             import { createPortal } from 'react-dom';
+            +import { drawGuestHero, HEROES, type HeroId } from './runner-heroes';
+             
+             /**
+              * A self-contained retro Sonic-themed jump runner for Connect.
+            @@ -86,6 +87,22 @@ function sonic(ctx: CanvasRenderingContext2D, x: number, ground: number, jumpOff
+               ctx.restore();
+             }
+             
+            +function drawHero(ctx: CanvasRenderingContext2D, hero: HeroId, x: number, ground: number, offset: number, tick: number) {
+            +  if (hero === 'sonic') sonic(ctx, x, ground, offset, tick);
+            +  else drawGuestHero(ctx, hero, x, ground, offset, tick);
+            +}
+            +
+            +function HeroPortrait({ hero }: { hero: HeroId }) {
+            +  const ref = useRef<HTMLCanvasElement>(null);
+            +  useEffect(() => {
+            +    const ctx = ref.current?.getContext('2d');
+            +    if (!ctx) return;
+            +    ctx.clearRect(0, 0, 64, 64);
+            +    drawHero(ctx, hero, 7, 60, 0, 0);
+            +  }, [hero]);
+            +  return <canvas ref={ref} width={64} height={64} aria-hidden="true" />;
+            +}
+            +
+             // Low Buzz Bombers must be jumped; high ones are safe to run underneath.
+             // A tiny hover movement is shared by drawing and collision detection.
+             function enemyAltitude(enemy: Enemy, seconds: number): number {
+            @@ -162,41 +179,116 @@ function ringSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: n
+               ctx.restore();
+             }
+             
+            -function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Game, mode: Mode) {
+            +const NIGHT_SCORE = 5000;
+            +const DUSK = .53;
+            +
+            +const DAYLIGHT = {
+            +  zenith: 0x73d4fa, sky: 0xa5f0fc, horizon: 0xd6f9d3, haze: 0xffffff,
+            +  cloud: 0xf4ffff, cloudTop: 0xffffff, hill: 0x8ccd89, nearHill: 0x74b675,
+            +  grass: 0x28b54d, grassEdge: 0x83e75f, soil: 0x87552a,
+            +  tileLight: 0xba7637, tileDark: 0x9e622d, tileRim: 0xd18a49,
+            +};
+            +type ScenePalette = typeof DAYLIGHT;
+            +
+            +const TWILIGHT: ScenePalette = {
+            +  zenith: 0x776ca9, sky: 0xe59aaf, horizon: 0xffc48b, haze: 0xffd5bd,
+            +  cloud: 0xffcaae, cloudTop: 0xffe6cd, hill: 0x88936d, nearHill: 0x708052,
+            +  grass: 0x4d9656, grassEdge: 0xb5c56b, soil: 0x805034,
+            +  tileLight: 0xb47749, tileDark: 0x945d3d, tileRim: 0xd2905d,
+            +};
+            +const MOONLIGHT: ScenePalette = {
+            +  zenith: 0x111a38, sky: 0x263e65, horizon: 0x4d6787, haze: 0x859cc8,
+            +  cloud: 0x3c5177, cloudTop: 0x5c709a, hill: 0x294962, nearHill: 0x254557,
+            +  grass: 0x1b5948, grassEdge: 0x56a286, soil: 0x483d4b,
+            +  tileLight: 0x68505e, tileDark: 0x534450, tileRim: 0x8a6c76,
+            +};
+            +
+            +function runnerLighting(score: number) {
+            +  // 0 → 5000 → 10000 points is day → night → day, then repeat.
+            +  // Cosine easing gives sunrise and midnight gentle turning points.
+            +  const dayPhase = (Math.max(0, score) % (2 * NIGHT_SCORE)) / NIGHT_SCORE;
+            +  const darkness = (1 - Math.cos(Math.PI * dayPhase)) / 2;
+            +  const from = darkness < DUSK ? DAYLIGHT : TWILIGHT;
+            +  const to = darkness < DUSK ? TWILIGHT : MOONLIGHT;
+            +  const mix = darkness < DUSK ? darkness / DUSK : (darkness - DUSK) / (1 - DUSK);
+            +  const color = (key: keyof ScenePalette, alpha = '') => {
+            +    const a = from[key], b = to[key];
+            +    const channel = (shift: number) => {
+            +      const first = (a >> shift) & 255, last = (b >> shift) & 255;
+            +      return Math.round(first + (last - first) * mix);
+            +    };
+            +    return '#' + ((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, '0') + alpha;
+            +  };
+            +  return { color, nightGlow: Math.max(0, (darkness - DUSK) / (1 - DUSK)) };
+            +}
+            +
+            +// Normalized positions stay stable during a run and don't consume obstacle RNG.
+            +const RUNNER_STARS = [
+            +  [.08, .27, 1], [.14, .59, 2], [.22, .36, 1], [.29, .14, 2], [.35, .76, 1],
+            +  [.43, .48, 1], [.49, .24, 2], [.57, .67, 1], [.61, .14, 1], [.66, .39, 2],
+            +  [.73, .62, 1], [.83, .78, 1], [.88, .2, 1], [.92, .48, 2], [.97, .35, 1],
+            +] as const;
+            +
+            +function drawRunnerNight(ctx: CanvasRenderingContext2D, w: number, ground: number, glow: number) {
+            +  if (glow <= 0) return;
+            +  const band = Math.max(48, Math.min(110, (ground - 70) * .62));
+            +  ctx.save();
+            +  ctx.globalAlpha = glow * .85;
+            +  ctx.fillStyle = '#eaf2ff';
+            +  for (const [x, y, size] of RUNNER_STARS) ctx.fillRect(Math.round(w * x), Math.round(band * y), size, size);
+            +
+            +  const mx = Math.round(w * .77), my = Math.max(26, Math.round(band * .34));
+            +  ctx.globalAlpha = glow;
+            +  ctx.fillStyle = '#fff2ce';
+            +  ctx.beginPath();
+            +  ctx.moveTo(mx + 3, my - 12);
+            +  ctx.bezierCurveTo(mx - 8, my - 8, mx - 8, my + 5, mx + 7, my + 8);
+            +  ctx.bezierCurveTo(mx - 4, my + 17, mx - 18, my + 3, mx - 11, my - 7);
+            +  ctx.quadraticCurveTo(mx - 6, my - 14, mx + 3, my - 12);
+            +  ctx.fill();
+            +  ctx.restore();
+            +}
+            +
+            +function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Game, mode: Mode, hero: HeroId) {
+               const ground = h - 59;
+               const dt = game.elapsed;
+            +  const { color, nightGlow } = runnerLighting(game.score);
+               // Retro Green-Hill-like world, original canvas geometry and pixel sprites.
+               const sky = ctx.createLinearGradient(0, 0, 0, h);
+            -  sky.addColorStop(0, '#73d4fa'); sky.addColorStop(.67, '#a5f0fc'); sky.addColorStop(1, '#d6f9d3');
+            +  sky.addColorStop(0, color('zenith')); sky.addColorStop(.67, color('sky')); sky.addColorStop(1, color('horizon'));
+               ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+            +  drawRunnerNight(ctx, w, ground, nightGlow);
+               // Horizontal atmosphere stripes.
+            -  ctx.fillStyle = '#ffffff22';
+            +  ctx.fillStyle = color('haze', '22');
+               for (let y = 24; y < ground - 50; y += 44) ctx.fillRect(0, y, w, 2);
+            +  const cloudBase = color('cloud', 'cf'), cloudMiddle = color('cloud', 'e8'), cloudTop = color('cloudTop', 'd6');
+               const cloudStep = 175;
+               const cloudOffset = (dt * 13) % cloudStep;
+               for (let x = -cloudStep - cloudOffset; x < w + cloudStep; x += cloudStep) {
+            -    rounded(ctx, x + 35, 52, 92, 13, 7, '#f4ffffcf');
+            -    rounded(ctx, x + 49, 37, 61, 21, 11, '#f4ffffe8');
+            -    rounded(ctx, x + 67, 28, 29, 19, 10, '#ffffffd6');
+            +    rounded(ctx, x + 35, 52, 92, 13, 7, cloudBase);
+            +    rounded(ctx, x + 49, 37, 61, 21, 11, cloudMiddle);
+            +    rounded(ctx, x + 67, 28, 29, 19, 10, cloudTop);
+               }
+            +  const hill = color('hill'), nearHill = color('nearHill');
+               const farOffset = dt * 19 % 190;
+               for (let x = -190 - farOffset; x < w + 200; x += 190) {
+            -    ctx.fillStyle = '#8ccd89';
+            +    ctx.fillStyle = hill;
+                 ctx.beginPath(); ctx.ellipse(x + 88, ground + 13, 95, 97, 0, Math.PI, 0); ctx.fill();
+            -    ctx.fillStyle = '#74b675';
+            +    ctx.fillStyle = nearHill;
+                 ctx.beginPath(); ctx.ellipse(x + 157, ground + 22, 78, 65, 0, Math.PI, 0); ctx.fill();
+               }
+               // Bright grass top / iconic checkerboard earth.
+            -  ctx.fillStyle = '#28b54d'; ctx.fillRect(0, ground - 6, w, 10);
+            -  ctx.fillStyle = '#83e75f'; ctx.fillRect(0, ground - 8, w, 3);
+            -  ctx.fillStyle = '#87552a'; ctx.fillRect(0, ground + 4, w, h - ground);
+            +  ctx.fillStyle = color('grass'); ctx.fillRect(0, ground - 6, w, 10);
+            +  ctx.fillStyle = color('grassEdge'); ctx.fillRect(0, ground - 8, w, 3);
+            +  ctx.fillStyle = color('soil'); ctx.fillRect(0, ground + 4, w, h - ground);
+            +  const tileLight = color('tileLight'), tileDark = color('tileDark'), tileRim = color('tileRim', '2e');
+               const tile = 20, offset = (dt * game.speed * .75) % (tile * 2);
+               for (let x = -tile * 2 - offset; x < w + tile * 2; x += tile) {
+                 for (let y = ground + 6; y < h; y += tile) {
+                   const parity = (Math.round((x + offset) / tile) + Math.round((y - ground - 6) / tile)) & 1;
+            -      ctx.fillStyle = parity ? '#ba7637' : '#9e622d';
+            +      ctx.fillStyle = parity ? tileLight : tileDark;
+                   ctx.fillRect(Math.floor(x), y, tile, tile);
+            -      ctx.fillStyle = '#d18a492e'; ctx.fillRect(Math.floor(x), y, tile, 3);
+            +      ctx.fillStyle = tileRim; ctx.fillRect(Math.floor(x), y, tile, 3);
+                 }
+               }
+               for (const ring of game.rings) if (!ring.taken) ringSprite(ctx, ring.x, ring.y, game.elapsed);
+            @@ -204,7 +296,7 @@ function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Ga
+               // Sprite shadow changes with jump height.
+               const shadowOffset = Math.abs(game.jumpOffset);
+               rounded(ctx, PLAYER_X + 13 - Math.min(shadowOffset * .12, 8), ground + 1, 30 + Math.min(shadowOffset * .2, 16), 3, 1, '#182c3155');
+            -  sonic(ctx, PLAYER_X, ground, game.jumpOffset, game.elapsed);
+            +  drawHero(ctx, hero, PLAYER_X, ground, game.jumpOffset, game.elapsed);
+               if (mode !== 'running' && mode !== 'over') {
+                 ctx.fillStyle = '#09203811'; ctx.fillRect(0, 0, w, h);
+               }
+            @@ -214,6 +306,9 @@ export default function ConnectSonicRunner() {
+               const [menu, setMenu] = useState<Element | null>(null);
+               const [main, setMain] = useState<Element | null>(null);
+               const [open, setOpen] = useState(false);
+            +  const [playing, setPlaying] = useState(false);
+            +  const [hero, setHero] = useState<HeroId>('sonic');
+            +  const selectedHero = HEROES.find(option => option.id === hero) ?? HEROES[0];
+               const [mode, setMode] = useState<Mode>('ready');
+               const [score, setScore] = useState(0);
+               const [rings, setRings] = useState(0);
+            @@ -275,13 +370,20 @@ export default function ConnectSonicRunner() {
+                 } catch { bestRef.current = 0; setBest(0); }
+                 game.current = newGame();
+                 modeRef.current = 'ready'; setMode('ready'); setScore(0); setRings(0);
+            -    setOpen(true);
+            +    setPlaying(false); setOpen(true);
+               };
+             
+               const closeGame = () => { setOpen(false); modeRef.current = 'ready'; };
+            +  const showPicker = () => {
+            +    modeRef.current = 'ready';
+            +    setMode('ready');
+            +    game.current = newGame();
+            +    setScore(0); setRings(0);
+            +    setPlaying(false);
+            +  };
+             
+               useEffect(() => {
+            -    if (!open) return;
+            +    if (!open || !playing || !main) return;
+                 const el = canvas.current;
+                 if (!el) return;
+                 const ctx = el.getContext('2d');
+            @@ -362,7 +464,7 @@ export default function ConnectSonicRunner() {
+                       hudAt.current = time; setScore(g.score); setRings(g.ringsCollected);
+                     }
+                   }
+            -      drawScene(gameContext, width, height, g, modeRef.current);
+            +      drawScene(gameContext, width, height, g, modeRef.current, hero);
+                   request = requestAnimationFrame(step);
+                 }
+                 request = requestAnimationFrame(step);
+            @@ -371,7 +473,7 @@ export default function ConnectSonicRunner() {
+                   window.removeEventListener('resize', resize);
+                   document.removeEventListener('keydown', onKey);
+                 };
+            -  }, [open, finish, jump]);
+            +  }, [open, playing, main, hero, finish, jump]);
+             
+               return <>
+                 <style>{`
+            @@ -414,6 +516,14 @@ export default function ConnectSonicRunner() {
+                   .connect-runner-actions { margin-top:13px; display:flex; gap:9px; }
+                   .connect-runner-actions button { border:1px solid rgba(190,218,255,.16); color:var(--text); border-radius:15px; padding:12px 13px; flex:1; min-height:46px; background:rgba(39,63,82,.56); font-size:14px; font-weight:700; }
+                   .connect-runner-actions button.primary { background:var(--accent); color:#fff; border-color:transparent; }
+            +      .connect-runner-picker { width:min(100%,520px); margin:0 auto; padding:6px; }
+            +      .connect-runner-picker h3 { margin:2px 0 5px; font-size:clamp(22px,6vw,30px); }
+            +      .connect-runner-picker p { margin:0 0 14px; color:var(--muted); font-size:13px; line-height:1.45; }
+            +      .connect-runner-heroes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+            +      .connect-runner-hero { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:94px; min-width:0; padding:6px 2px; border-radius:17px; border:1px solid rgba(180,211,240,.25); background:rgba(70,102,144,.18); color:var(--text); font:inherit; font-size:clamp(11px,3.5vw,14px); font-weight:700; cursor:pointer; }
+            +      .connect-runner-hero canvas { display:block; width:clamp(46px,16vw,64px); height:auto; image-rendering:pixelated; }
+            +      .connect-runner-hero[aria-pressed=true] { border-color:var(--hero-accent); background:color-mix(in srgb,var(--hero-accent) 24%,var(--bg)); box-shadow:inset 0 0 0 1px var(--hero-accent); }
+            +      .connect-runner-screen button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+                   .connect-runner-tip { margin:12px 5px 3px; color:var(--muted); text-align:center; font-size:12px; line-height:1.45; }
+                   @media (max-height:700px) { .connect-runner-frame canvas { height:clamp(235px,40dvh,310px); } .connect-runner-subtitle { margin-bottom:8px; } }
+                   @media (prefers-reduced-motion:reduce) { .connect-runner-actions button { transition:none; } }
+            @@ -421,27 +531,43 @@ export default function ConnectSonicRunner() {
+                 {menu && createPortal(<div className="connect-runner-settings-item">
+                   <button type="button" className="settings-menu-row" onClick={openGame}>
+                     <span className="setting-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8.5h12a3.5 3.5 0 0 1 3.3 2.4l1.2 5a2.5 2.5 0 0 1-4 2.7l-3.2-2.6H8.7l-3.2 2.6a2.5 2.5 0 0 1-4-2.7l1.2-5A3.5 3.5 0 0 1 6 8.5Z"/><path d="M7.5 11.5v4m-2-2h4"/><circle cx="16" cy="12" r=".75" fill="currentColor" stroke="none"/><circle cx="18.5" cy="14.5" r=".75" fill="currentColor" stroke="none"/></svg></span>
+            -        <span><strong>Если скучно</strong><small>Соник: прыжки, роботы и кольца</small></span>
+            +        <span><strong>Если скучно</strong><small>Прыжки, роботы и кольца</small></span>
+                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                   </button>
+                 </div>, menu)}
+            -    {open && main && createPortal(<section className="connect-runner-screen" aria-label="Мини-игра Соник">
+            +    {open && main && createPortal(<section key={playing ? 'game' : 'picker'} className="connect-runner-screen" aria-label="Мини-игра «Если скучно»">
+                   <header className="connect-runner-head"><h2>Если скучно 🎮</h2><button type="button" onClick={closeGame}>Закрыть</button></header>
+            -      <p className="connect-runner-subtitle">Пиксельный Соник против роботов доктора Эггмана</p>
+            +      {!playing ? <div className="connect-runner-picker">
+            +        <h3>Выбери героя</h3>
+            +        <p>Пять героев против роботов доктора Эггмана. У всех одинаковые правила, а рекорд общий.</p>
+            +        <div className="connect-runner-heroes" role="group" aria-label="Герои">
+            +          {HEROES.map(option => <button key={option.id} type="button" className="connect-runner-hero"
+            +            aria-pressed={option.id === hero} style={{ '--hero-accent': option.accent } as React.CSSProperties}
+            +            onClick={() => setHero(option.id)}>
+            +            <HeroPortrait hero={option.id} />
+            +            <span>{option.name}</span>
+            +          </button>)}
+            +        </div>
+            +        <div className="connect-runner-actions">
+            +          <button type="button" className="primary" onClick={() => setPlaying(true)}>▶ Играть</button>
+            +        </div>
+            +      </div> : <>
+            +      <p className="connect-runner-subtitle">Герой: {selectedHero.name} · Против роботов доктора Эггмана</p>
+                   <div className="connect-runner-points" aria-live="off">
+                     <span><strong>{score}</strong><small>Очки</small></span>
+                     <span><strong>{rings} ◉</strong><small>Кольца</small></span>
+                     <span><strong>{best}</strong><small>Рекорд</small></span>
+                   </div>
+                   <div className="connect-runner-frame">
+            -        <canvas ref={canvas} onPointerDown={() => jump()} aria-label="Игровое поле. Нажмите, чтобы прыгнуть."/>
+            +        <canvas ref={canvas} onPointerDown={() => jump()} aria-label={`Игровое поле: ${selectedHero.name}. Нажмите, чтобы прыгнуть.`}/>
+                     {mode !== 'running' && <div className="connect-runner-message"><strong>{mode === 'over' ? 'Игра окончена!' : 'Готов к забегу?'}</strong><p>{mode === 'over' ? `Счёт: ${score}. Ещё одну попытку?` : 'Перепрыгивай наземных и низких роботов. Под высоко летящими Базз Бомберами пробегай снизу! Собирай кольца.'}</p></div>}
+                   </div>
+                   <div className="connect-runner-actions">
+                     <button type="button" className="primary" onClick={mode === 'running' ? jump : start}>{mode === 'running' ? '↑ Прыжок' : mode === 'over' ? '↻ Ещё раз' : '▶ Начать'}</button>
+            -        <button type="button" onClick={closeGame}>Вернуться</button>
+            +        <button type="button" onClick={showPicker}>Сменить героя</button>
+                   </div>
+                   <p className="connect-runner-tip">Наземных и низких роботов перепрыгивай, а под высокими пролети… точнее, пробеги! На iPhone — касание, на компьютере — пробел или ↑. Рекорд сохраняется.</p>
+            +      </>}
+                 </section>, main)}
+               </>;
+             }
+            diff --git a/native/web/components/runner-heroes.ts b/native/web/components/runner-heroes.ts
+            new file mode 100644
+            index 0000000..c811b60
+            --- /dev/null
+            +++ b/native/web/components/runner-heroes.ts
+            @@ -0,0 +1,75 @@
+            +export const HEROES = [
+            +  { id: 'sonic', name: 'Соник', accent: '#459cff' },
+            +  { id: 'tails', name: 'Тейлз', accent: '#ffb34e' },
+            +  { id: 'knuckles', name: 'Наклз', accent: '#ff6176' },
+            +  { id: 'shadow', name: 'Шедоу', accent: '#f67d7f' },
+            +  { id: 'amy', name: 'Эми Роуз', accent: '#ff8bcc' },
+            +] as const;
+            +
+            +export type HeroId = (typeof HEROES)[number]['id'];
+            +
+            +export function drawGuestHero(
+            +  ctx: CanvasRenderingContext2D,
+            +  id: Exclude<HeroId, 'sonic'>,
+            +  x: number,
+            +  ground: number,
+            +  jumpOffset: number,
+            +  tick: number,
+            +) {
+            +  const scale = 2;
+            +  const white = '#fff5e3', skin = '#f6bc89', ink = '#161c33';
+            +  const step = jumpOffset < -6 ? 0 : Math.floor(tick * 12) % 2 * 2;
+            +  const p = (color: string, a: number, b: number, w: number, h: number) => {
+            +    ctx.fillStyle = color;
+            +    ctx.fillRect(a * scale, b * scale, w * scale, h * scale);
+            +  };
+            +  ctx.save();
+            +  ctx.translate(Math.round(x), Math.round(ground + jumpOffset - 58));
+            +
+            +  if (id === 'tails') {
+            +    // Tall fox ears and two separated white-tipped tails.
+            +    p('#b85b19', 0, 15, 11, 5); p('#e88c2a', 2, 14, 11, 4); p(white, 0, 14, 4, 4);
+            +    p('#b85b19', 0, 21, 11, 4); p('#ffbb4e', 2, 20, 10, 4); p(white, 0, 22, 4, 3);
+            +    p('#e98a2c', 8, 2, 4, 10); p('#ffbd50', 18, 0, 4, 10);
+            +    p(white, 9, 4, 2, 4); p(white, 19, 3, 2, 4);
+            +    p('#fba437', 7, 7, 16, 11); p('#ffc568', 12, 6, 9, 4);
+            +    p(white, 6, 14, 4, 4); p(white, 13, 14, 12, 5);
+            +    p('#fba437', 9, 18, 11, 7); p(white, 15, 19, 5, 5); p(white, 7, 21, 5, 4);
+            +    p(white, 17, 9, 5, 7); p('#3d70ad', 20, 10, 2, 5); p(ink, 23, 14, 3, 2);
+            +    p('#e3404c', 6 + step, 26, 10, 3); p('#e3404c', 14 - step, 27, 11, 3);
+            +    p(white, 11 + step, 26, 5, 2); p(white, 20 - step, 27, 5, 2);
+            +  } else if (id === 'knuckles') {
+            +    // Long red quills, crescent chest mark, and blocky spiked glove.
+            +    p('#9b1d38', 3, 9, 9, 11); p('#ba2741', 4, 13, 4, 9); p('#9b1d38', 9, 15, 4, 8);
+            +    p('#eb4054', 6, 6, 16, 11); p('#ff6671', 10, 4, 9, 4);
+            +    p('#e23652', 10, 17, 12, 8); p(white, 13, 18, 7, 2); p(white, 15, 20, 3, 1);
+            +    p(skin, 15, 13, 10, 5); p(white, 16, 8, 6, 6); p('#6b52ad', 20, 10, 2, 4); p(ink, 23, 13, 3, 2);
+            +    p(white, 4, 20, 7, 5); p('#cadbec', 2, 21, 3, 2); p(white, 3, 19, 3, 2);
+            +    p('#3bb881', 6 + step, 25, 9, 2); p('#35a775', 14 - step, 26, 8, 2);
+            +    p('#f24a41', 5 + step, 27, 11, 2); p('#f24a41', 13 - step, 28, 12, 2);
+            +    p('#ffda50', 12 + step, 27, 4, 2); p('#ffda50', 21 - step, 28, 4, 2);
+            +  } else if (id === 'shadow') {
+            +    // Upturned quills, red stripes and gold hover-shoe cuffs.
+            +    p('#24243a', 0, 2, 5, 5); p('#24243a', 3, 5, 10, 10); p('#25253b', 9, 1, 5, 10);
+            +    p('#33344b', 8, 6, 15, 13); p('#24243a', 4, 14, 12, 5);
+            +    p('#dd314d', 1, 3, 3, 2); p('#dc304a', 4, 6, 3, 3); p('#ed3b52', 10, 2, 2, 7);
+            +    p(skin, 14, 14, 11, 4); p(white, 17, 9, 5, 5); p('#d73449', 20, 10, 2, 4); p(ink, 23, 14, 3, 2);
+            +    p('#25253b', 9, 18, 12, 8); p(white, 13, 19, 7, 3); p(white, 15, 22, 3, 2);
+            +    p(white, 5, 21, 6, 4); p('#ffd259', 10, 22, 2, 3);
+            +    p('#f6cb59', 7 + step, 25, 5, 2); p('#f6cb59', 16 - step, 26, 4, 2);
+            +    p(white, 5 + step, 27, 11, 2); p(white, 13 - step, 28, 12, 2);
+            +    p('#e5324b', 12 + step, 27, 4, 2); p('#e5324b', 21 - step, 28, 4, 2);
+            +  } else {
+            +    // Pink bob, red headband and dress, tall boots.
+            +    p('#ca4c88', 4, 8, 8, 10); p('#d95a97', 6, 13, 7, 6);
+            +    p('#f378b9', 7, 5, 15, 12); p('#fb9fcd', 10, 3, 10, 6);
+            +    p('#dc3850', 8, 5, 12, 2); p('#dc3850', 6, 6, 3, 5);
+            +    p(skin, 14, 12, 11, 5); p(white, 17, 8, 5, 6); p('#2b906c', 20, 9, 2, 5); p(ink, 23, 13, 3, 2);
+            +    p('#ed4771', 10, 17, 10, 6); p('#d93962', 7, 21, 15, 4); p('#ffe4ee', 7, 24, 15, 1);
+            +    p(white, 4, 20, 6, 4); p('#ffcc57', 9, 20, 2, 3);
+            +    p('#d62d53', 8 + step, 25, 6, 4); p('#d62d53', 15 - step, 26, 7, 4);
+            +    p(white, 10 + step, 25, 2, 3); p(white, 18 - step, 26, 2, 3);
+            +    p('#d62d53', 7 + step, 28, 9, 2); p('#d62d53', 14 - step, 29, 11, 1);
+            +  }
+            +  ctx.restore();
+            +}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          patch="$RUNNER_TEMP/connect-android-runner-ota.patch"
+          printf '%s' "$CONNECT_RUNNER_PATCH" > "$patch"
+          echo "6562fe891580f228bb7f4121c580b65e8a47afb68433815a427e707c1a257bcb  $patch" | sha256sum --check
+          sha256sum --check <<'EXPECTED_BASE'
+          6619a6a76490a0a7566a5ecc3fa9ecf66a42c07b86ffa507e448a87f378db32b  native/PARITY_SOURCE_LOCK.json
+          1fd547e56f99d39e6752acc6ca577af1cb2ee3ee7a5168a1b497587028a0b11a  native/web/components/ConnectSonicRunner.tsx
+          EXPECTED_BASE
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          git diff --cached --check
+      - name: Check web UI, regressions and the published APK compatibility
+        working-directory: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          node scripts/check-parity-source.mjs
+          mkdir -p "$RUNNER_TEMP/connect-baseline"
+          gh release download connect-android-v3.0.9-b27 --repo "$GITHUB_REPOSITORY" --pattern CONNECT-NATIVE-BASELINE.json --dir "$RUNNER_TEMP/connect-baseline"
+          node scripts/release/validate.mjs ota "$RUNNER_TEMP/connect-baseline/CONNECT-NATIVE-BASELINE.json"
+          npm run build:web
+          npm run typecheck:web
+          npm run typecheck
+          npx --no-install playwright-core install --with-deps chromium
+          export CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")"
+          test -x "$CHROMIUM_PATH"
+          node tests/sonic-runner-ota.test.cjs
+      - name: Commit only the verified OTA sources and start the existing release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat(android): port five runner heroes and day-night lighting"
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          gh workflow run connect-android-parity-release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f mode=ota -f previous_release=connect-android-v3.0.9-b27 \
+            -f 'message=Connect Android: five original runner heroes and day-night lighting'
