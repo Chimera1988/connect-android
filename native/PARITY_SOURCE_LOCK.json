@@ -218,7 +218,7 @@
     "web/components/ConnectProfileMedia.tsx": "1036c5339edb27dcb1430424613ef2d939974365b58a909ae3853b14b1610082",
     "web/components/ConnectPushGuardian.tsx": "9556e6c438e0ef1eae4dfc260e11778075c06dd24b02f28f49d42b0754f2f8a7",
     "web/components/ConnectRecordingBar.tsx": "4603cc7a5090d6ef18b673f948d2ad15d0981248270327a4fc5b0c1549f680c6",
-    "web/components/ConnectSonicRunner.tsx": "1fd547e56f99d39e6752acc6ca577af1cb2ee3ee7a5168a1b497587028a0b11a",
+    "web/components/ConnectSonicRunner.tsx": "eacb509aa275a38bc068f92571085df7253e217683f00e0aa99d34c1f338fd69",
     "web/components/ConnectSplashScreen.tsx": "c445b84d86b8cf46eb1e1b5eed4af21e25ad2977c9afcbb51c7348d400a337f8",
     "web/components/ConnectUiCoordinator.tsx": "25cada3209eae2a037856cde9a5b80fc335a2703790ff7329184657985fcb40e",
     "web/components/ConnectWebPushDiagnostics.tsx": "334067493bb2639620234de2a7b17638b6d83cfe4445f8b4fda01a2111ed8632",
@@ -415,6 +415,11 @@
     "tests/logout-notifications.test.cjs": "ad7e24b7527fc9434d8f10865aad4702bbcfaf65b4139f3823ff574f7e04d0f3",
     "tests/connect-ota-progress-20261119.test.cjs": "b636b6c583f6409e0ab1b68c4ba9eb47a9937ac20413f8d77b95214521668131",
     "src/ConnectOtaNetwork.ts": "6b68e76f5c551d1e7bc520b09b3c87a3ad3c272b04e3ea70c52a0780ebde6646",
-    "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3"
+    "tests/connect-ota-network-retry-20261119.test.cjs": "45f21b74cdf49ea96e88d9560e9df4e779377e51e9c0fd7116cbbf1684377ff3",
+    "web/components/runner-heroes.ts": "733bbd9eb30cfc75a2a1078a2c5a87ee6e561aa5c9f0b37979d90f82d46b1924",
+    "tests/sonic-runner-ota.test.cjs": "83b85575238e974f48db6722098059b45504657ca359b7ce22a151bfb9e13dec"
+  },
+  "scopedPwaSources": {
+    "runner": "9ef049d216414daa0e6100d842a10a982519eff6"
   }
 }

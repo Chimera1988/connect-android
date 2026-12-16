@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { drawGuestHero, HEROES, type HeroId } from './runner-heroes';
 
 /**
  * A self-contained retro Sonic-themed jump runner for Connect.
@@ -86,6 +87,22 @@ function sonic(ctx: CanvasRenderingContext2D, x: number, ground: number, jumpOff
   ctx.restore();
 }
 
+function drawHero(ctx: CanvasRenderingContext2D, hero: HeroId, x: number, ground: number, offset: number, tick: number) {
+  if (hero === 'sonic') sonic(ctx, x, ground, offset, tick);
+  else drawGuestHero(ctx, hero, x, ground, offset, tick);
+}
+
+function HeroPortrait({ hero }: { hero: HeroId }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 64, 64);
+    drawHero(ctx, hero, 7, 60, 0, 0);
+  }, [hero]);
+  return <canvas ref={ref} width={64} height={64} aria-hidden="true" />;
+}
+
 // Low Buzz Bombers must be jumped; high ones are safe to run underneath.
 // A tiny hover movement is shared by drawing and collision detection.
 function enemyAltitude(enemy: Enemy, seconds: number): number {
@@ -162,41 +179,116 @@ function ringSprite(ctx: CanvasRenderingContext2D, x: number, y: number, time: n
   ctx.restore();
 }
 
-function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Game, mode: Mode) {
+const NIGHT_SCORE = 5000;
+const DUSK = .53;
+
+const DAYLIGHT = {
+  zenith: 0x73d4fa, sky: 0xa5f0fc, horizon: 0xd6f9d3, haze: 0xffffff,
+  cloud: 0xf4ffff, cloudTop: 0xffffff, hill: 0x8ccd89, nearHill: 0x74b675,
+  grass: 0x28b54d, grassEdge: 0x83e75f, soil: 0x87552a,
+  tileLight: 0xba7637, tileDark: 0x9e622d, tileRim: 0xd18a49,
+};
+type ScenePalette = typeof DAYLIGHT;
+
+const TWILIGHT: ScenePalette = {
+  zenith: 0x776ca9, sky: 0xe59aaf, horizon: 0xffc48b, haze: 0xffd5bd,
+  cloud: 0xffcaae, cloudTop: 0xffe6cd, hill: 0x88936d, nearHill: 0x708052,
+  grass: 0x4d9656, grassEdge: 0xb5c56b, soil: 0x805034,
+  tileLight: 0xb47749, tileDark: 0x945d3d, tileRim: 0xd2905d,
+};
+const MOONLIGHT: ScenePalette = {
+  zenith: 0x111a38, sky: 0x263e65, horizon: 0x4d6787, haze: 0x859cc8,
+  cloud: 0x3c5177, cloudTop: 0x5c709a, hill: 0x294962, nearHill: 0x254557,
+  grass: 0x1b5948, grassEdge: 0x56a286, soil: 0x483d4b,
+  tileLight: 0x68505e, tileDark: 0x534450, tileRim: 0x8a6c76,
+};
+
+function runnerLighting(score: number) {
+  // 0 → 5000 → 10000 points is day → night → day, then repeat.
+  // Cosine easing gives sunrise and midnight gentle turning points.
+  const dayPhase = (Math.max(0, score) % (2 * NIGHT_SCORE)) / NIGHT_SCORE;
+  const darkness = (1 - Math.cos(Math.PI * dayPhase)) / 2;
+  const from = darkness < DUSK ? DAYLIGHT : TWILIGHT;
+  const to = darkness < DUSK ? TWILIGHT : MOONLIGHT;
+  const mix = darkness < DUSK ? darkness / DUSK : (darkness - DUSK) / (1 - DUSK);
+  const color = (key: keyof ScenePalette, alpha = '') => {
+    const a = from[key], b = to[key];
+    const channel = (shift: number) => {
+      const first = (a >> shift) & 255, last = (b >> shift) & 255;
+      return Math.round(first + (last - first) * mix);
+    };
+    return '#' + ((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, '0') + alpha;
+  };
+  return { color, nightGlow: Math.max(0, (darkness - DUSK) / (1 - DUSK)) };
+}
+
+// Normalized positions stay stable during a run and don't consume obstacle RNG.
+const RUNNER_STARS = [
+  [.08, .27, 1], [.14, .59, 2], [.22, .36, 1], [.29, .14, 2], [.35, .76, 1],
+  [.43, .48, 1], [.49, .24, 2], [.57, .67, 1], [.61, .14, 1], [.66, .39, 2],
+  [.73, .62, 1], [.83, .78, 1], [.88, .2, 1], [.92, .48, 2], [.97, .35, 1],
+] as const;
+
+function drawRunnerNight(ctx: CanvasRenderingContext2D, w: number, ground: number, glow: number) {
+  if (glow <= 0) return;
+  const band = Math.max(48, Math.min(110, (ground - 70) * .62));
+  ctx.save();
+  ctx.globalAlpha = glow * .85;
+  ctx.fillStyle = '#eaf2ff';
+  for (const [x, y, size] of RUNNER_STARS) ctx.fillRect(Math.round(w * x), Math.round(band * y), size, size);
+
+  const mx = Math.round(w * .77), my = Math.max(26, Math.round(band * .34));
+  ctx.globalAlpha = glow;
+  ctx.fillStyle = '#fff2ce';
+  ctx.beginPath();
+  ctx.moveTo(mx + 3, my - 12);
+  ctx.bezierCurveTo(mx - 8, my - 8, mx - 8, my + 5, mx + 7, my + 8);
+  ctx.bezierCurveTo(mx - 4, my + 17, mx - 18, my + 3, mx - 11, my - 7);
+  ctx.quadraticCurveTo(mx - 6, my - 14, mx + 3, my - 12);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Game, mode: Mode, hero: HeroId) {
   const ground = h - 59;
   const dt = game.elapsed;
+  const { color, nightGlow } = runnerLighting(game.score);
   // Retro Green-Hill-like world, original canvas geometry and pixel sprites.
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#73d4fa'); sky.addColorStop(.67, '#a5f0fc'); sky.addColorStop(1, '#d6f9d3');
+  sky.addColorStop(0, color('zenith')); sky.addColorStop(.67, color('sky')); sky.addColorStop(1, color('horizon'));
   ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+  drawRunnerNight(ctx, w, ground, nightGlow);
   // Horizontal atmosphere stripes.
-  ctx.fillStyle = '#ffffff22';
+  ctx.fillStyle = color('haze', '22');
   for (let y = 24; y < ground - 50; y += 44) ctx.fillRect(0, y, w, 2);
+  const cloudBase = color('cloud', 'cf'), cloudMiddle = color('cloud', 'e8'), cloudTop = color('cloudTop', 'd6');
   const cloudStep = 175;
   const cloudOffset = (dt * 13) % cloudStep;
   for (let x = -cloudStep - cloudOffset; x < w + cloudStep; x += cloudStep) {
-    rounded(ctx, x + 35, 52, 92, 13, 7, '#f4ffffcf');
-    rounded(ctx, x + 49, 37, 61, 21, 11, '#f4ffffe8');
-    rounded(ctx, x + 67, 28, 29, 19, 10, '#ffffffd6');
+    rounded(ctx, x + 35, 52, 92, 13, 7, cloudBase);
+    rounded(ctx, x + 49, 37, 61, 21, 11, cloudMiddle);
+    rounded(ctx, x + 67, 28, 29, 19, 10, cloudTop);
   }
+  const hill = color('hill'), nearHill = color('nearHill');
   const farOffset = dt * 19 % 190;
   for (let x = -190 - farOffset; x < w + 200; x += 190) {
-    ctx.fillStyle = '#8ccd89';
+    ctx.fillStyle = hill;
     ctx.beginPath(); ctx.ellipse(x + 88, ground + 13, 95, 97, 0, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = '#74b675';
+    ctx.fillStyle = nearHill;
     ctx.beginPath(); ctx.ellipse(x + 157, ground + 22, 78, 65, 0, Math.PI, 0); ctx.fill();
   }
   // Bright grass top / iconic checkerboard earth.
-  ctx.fillStyle = '#28b54d'; ctx.fillRect(0, ground - 6, w, 10);
-  ctx.fillStyle = '#83e75f'; ctx.fillRect(0, ground - 8, w, 3);
-  ctx.fillStyle = '#87552a'; ctx.fillRect(0, ground + 4, w, h - ground);
+  ctx.fillStyle = color('grass'); ctx.fillRect(0, ground - 6, w, 10);
+  ctx.fillStyle = color('grassEdge'); ctx.fillRect(0, ground - 8, w, 3);
+  ctx.fillStyle = color('soil'); ctx.fillRect(0, ground + 4, w, h - ground);
+  const tileLight = color('tileLight'), tileDark = color('tileDark'), tileRim = color('tileRim', '2e');
   const tile = 20, offset = (dt * game.speed * .75) % (tile * 2);
   for (let x = -tile * 2 - offset; x < w + tile * 2; x += tile) {
     for (let y = ground + 6; y < h; y += tile) {
       const parity = (Math.round((x + offset) / tile) + Math.round((y - ground - 6) / tile)) & 1;
-      ctx.fillStyle = parity ? '#ba7637' : '#9e622d';
+      ctx.fillStyle = parity ? tileLight : tileDark;
       ctx.fillRect(Math.floor(x), y, tile, tile);
-      ctx.fillStyle = '#d18a492e'; ctx.fillRect(Math.floor(x), y, tile, 3);
+      ctx.fillStyle = tileRim; ctx.fillRect(Math.floor(x), y, tile, 3);
     }
   }
   for (const ring of game.rings) if (!ring.taken) ringSprite(ctx, ring.x, ring.y, game.elapsed);
@@ -204,7 +296,7 @@ function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, game: Ga
   // Sprite shadow changes with jump height.
   const shadowOffset = Math.abs(game.jumpOffset);
   rounded(ctx, PLAYER_X + 13 - Math.min(shadowOffset * .12, 8), ground + 1, 30 + Math.min(shadowOffset * .2, 16), 3, 1, '#182c3155');
-  sonic(ctx, PLAYER_X, ground, game.jumpOffset, game.elapsed);
+  drawHero(ctx, hero, PLAYER_X, ground, game.jumpOffset, game.elapsed);
   if (mode !== 'running' && mode !== 'over') {
     ctx.fillStyle = '#09203811'; ctx.fillRect(0, 0, w, h);
   }
@@ -214,6 +306,9 @@ export default function ConnectSonicRunner() {
   const [menu, setMenu] = useState<Element | null>(null);
   const [main, setMain] = useState<Element | null>(null);
   const [open, setOpen] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [hero, setHero] = useState<HeroId>('sonic');
+  const selectedHero = HEROES.find(option => option.id === hero) ?? HEROES[0];
   const [mode, setMode] = useState<Mode>('ready');
   const [score, setScore] = useState(0);
   const [rings, setRings] = useState(0);
@@ -275,13 +370,20 @@ export default function ConnectSonicRunner() {
     } catch { bestRef.current = 0; setBest(0); }
     game.current = newGame();
     modeRef.current = 'ready'; setMode('ready'); setScore(0); setRings(0);
-    setOpen(true);
+    setPlaying(false); setOpen(true);
   };
 
   const closeGame = () => { setOpen(false); modeRef.current = 'ready'; };
+  const showPicker = () => {
+    modeRef.current = 'ready';
+    setMode('ready');
+    game.current = newGame();
+    setScore(0); setRings(0);
+    setPlaying(false);
+  };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !playing || !main) return;
     const el = canvas.current;
     if (!el) return;
     const ctx = el.getContext('2d');
@@ -362,7 +464,7 @@ export default function ConnectSonicRunner() {
           hudAt.current = time; setScore(g.score); setRings(g.ringsCollected);
         }
       }
-      drawScene(gameContext, width, height, g, modeRef.current);
+      drawScene(gameContext, width, height, g, modeRef.current, hero);
       request = requestAnimationFrame(step);
     }
     request = requestAnimationFrame(step);
@@ -371,7 +473,7 @@ export default function ConnectSonicRunner() {
       window.removeEventListener('resize', resize);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, finish, jump]);
+  }, [open, playing, main, hero, finish, jump]);
 
   return <>
     <style>{`
@@ -414,6 +516,14 @@ export default function ConnectSonicRunner() {
       .connect-runner-actions { margin-top:13px; display:flex; gap:9px; }
       .connect-runner-actions button { border:1px solid rgba(190,218,255,.16); color:var(--text); border-radius:15px; padding:12px 13px; flex:1; min-height:46px; background:rgba(39,63,82,.56); font-size:14px; font-weight:700; }
       .connect-runner-actions button.primary { background:var(--accent); color:#fff; border-color:transparent; }
+      .connect-runner-picker { width:min(100%,520px); margin:0 auto; padding:6px; }
+      .connect-runner-picker h3 { margin:2px 0 5px; font-size:clamp(22px,6vw,30px); }
+      .connect-runner-picker p { margin:0 0 14px; color:var(--muted); font-size:13px; line-height:1.45; }
+      .connect-runner-heroes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+      .connect-runner-hero { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:94px; min-width:0; padding:6px 2px; border-radius:17px; border:1px solid rgba(180,211,240,.25); background:rgba(70,102,144,.18); color:var(--text); font:inherit; font-size:clamp(11px,3.5vw,14px); font-weight:700; cursor:pointer; }
+      .connect-runner-hero canvas { display:block; width:clamp(46px,16vw,64px); height:auto; image-rendering:pixelated; }
+      .connect-runner-hero[aria-pressed=true] { border-color:var(--hero-accent); background:color-mix(in srgb,var(--hero-accent) 24%,var(--bg)); box-shadow:inset 0 0 0 1px var(--hero-accent); }
+      .connect-runner-screen button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
       .connect-runner-tip { margin:12px 5px 3px; color:var(--muted); text-align:center; font-size:12px; line-height:1.45; }
       @media (max-height:700px) { .connect-runner-frame canvas { height:clamp(235px,40dvh,310px); } .connect-runner-subtitle { margin-bottom:8px; } }
       @media (prefers-reduced-motion:reduce) { .connect-runner-actions button { transition:none; } }
@@ -421,27 +531,43 @@ export default function ConnectSonicRunner() {
     {menu && createPortal(<div className="connect-runner-settings-item">
       <button type="button" className="settings-menu-row" onClick={openGame}>
         <span className="setting-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8.5h12a3.5 3.5 0 0 1 3.3 2.4l1.2 5a2.5 2.5 0 0 1-4 2.7l-3.2-2.6H8.7l-3.2 2.6a2.5 2.5 0 0 1-4-2.7l1.2-5A3.5 3.5 0 0 1 6 8.5Z"/><path d="M7.5 11.5v4m-2-2h4"/><circle cx="16" cy="12" r=".75" fill="currentColor" stroke="none"/><circle cx="18.5" cy="14.5" r=".75" fill="currentColor" stroke="none"/></svg></span>
-        <span><strong>Если скучно</strong><small>Соник: прыжки, роботы и кольца</small></span>
+        <span><strong>Если скучно</strong><small>Прыжки, роботы и кольца</small></span>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       </button>
     </div>, menu)}
-    {open && main && createPortal(<section className="connect-runner-screen" aria-label="Мини-игра Соник">
+    {open && main && createPortal(<section key={playing ? 'game' : 'picker'} className="connect-runner-screen" aria-label="Мини-игра «Если скучно»">
       <header className="connect-runner-head"><h2>Если скучно 🎮</h2><button type="button" onClick={closeGame}>Закрыть</button></header>
-      <p className="connect-runner-subtitle">Пиксельный Соник против роботов доктора Эггмана</p>
+      {!playing ? <div className="connect-runner-picker">
+        <h3>Выбери героя</h3>
+        <p>Пять героев против роботов доктора Эггмана. У всех одинаковые правила, а рекорд общий.</p>
+        <div className="connect-runner-heroes" role="group" aria-label="Герои">
+          {HEROES.map(option => <button key={option.id} type="button" className="connect-runner-hero"
+            aria-pressed={option.id === hero} style={{ '--hero-accent': option.accent } as React.CSSProperties}
+            onClick={() => setHero(option.id)}>
+            <HeroPortrait hero={option.id} />
+            <span>{option.name}</span>
+          </button>)}
+        </div>
+        <div className="connect-runner-actions">
+          <button type="button" className="primary" onClick={() => setPlaying(true)}>▶ Играть</button>
+        </div>
+      </div> : <>
+      <p className="connect-runner-subtitle">Герой: {selectedHero.name} · Против роботов доктора Эггмана</p>
       <div className="connect-runner-points" aria-live="off">
         <span><strong>{score}</strong><small>Очки</small></span>
         <span><strong>{rings} ◉</strong><small>Кольца</small></span>
         <span><strong>{best}</strong><small>Рекорд</small></span>
       </div>
       <div className="connect-runner-frame">
-        <canvas ref={canvas} onPointerDown={() => jump()} aria-label="Игровое поле. Нажмите, чтобы прыгнуть."/>
+        <canvas ref={canvas} onPointerDown={() => jump()} aria-label={`Игровое поле: ${selectedHero.name}. Нажмите, чтобы прыгнуть.`}/>
         {mode !== 'running' && <div className="connect-runner-message"><strong>{mode === 'over' ? 'Игра окончена!' : 'Готов к забегу?'}</strong><p>{mode === 'over' ? `Счёт: ${score}. Ещё одну попытку?` : 'Перепрыгивай наземных и низких роботов. Под высоко летящими Базз Бомберами пробегай снизу! Собирай кольца.'}</p></div>}
       </div>
       <div className="connect-runner-actions">
         <button type="button" className="primary" onClick={mode === 'running' ? jump : start}>{mode === 'running' ? '↑ Прыжок' : mode === 'over' ? '↻ Ещё раз' : '▶ Начать'}</button>
-        <button type="button" onClick={closeGame}>Вернуться</button>
+        <button type="button" onClick={showPicker}>Сменить героя</button>
       </div>
       <p className="connect-runner-tip">Наземных и низких роботов перепрыгивай, а под высокими пролети… точнее, пробеги! На iPhone — касание, на компьютере — пробел или ↑. Рекорд сохраняется.</p>
+      </>}
     </section>, main)}
   </>;
 }
