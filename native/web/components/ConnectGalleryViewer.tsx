@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
+import ConnectInterfaceIcon from './ConnectInterfaceIcon';
 
 export type ConnectGalleryItem = {
   path:string;
@@ -25,9 +26,9 @@ type Props = {
 };
 type IconName = 'close'|'download'|'more'|'copy'|'share'|'jump'|'forward'|'avatar';
 function GalleryIcon({name}:{name:IconName}) {
+  if (name === 'close') return <ConnectInterfaceIcon name="close" size={25}/>;
   const common={fill:'none',stroke:'currentColor',strokeWidth:1.85,strokeLinecap:'round' as const,strokeLinejoin:'round' as const};
-  const path:Record<IconName,React.ReactNode>={
-    close:<path d="M5 5 19 19M19 5 5 19"/>,
+  const path:Record<Exclude<IconName,'close'>,React.ReactNode>={
     download:<><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></>,
     more:<><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></>,
     copy:<><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></>,

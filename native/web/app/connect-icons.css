@@ -24,7 +24,8 @@
   font-weight: 640;
   line-height: 1.25;
 }
-.connect-app .bottom-nav .nav-tab.selected {
+/* PWA paints selection on the moving dock lens, never on a second tile. */
+.connect-app:not([data-connect-pwa-list-parity="true"]) .bottom-nav .nav-tab.selected {
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 34%, rgba(186,218,250,.15)) !important;
   background: linear-gradient(145deg,

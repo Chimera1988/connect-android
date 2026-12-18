@@ -3,6 +3,7 @@ import {isCachedMediaUrl,signedMediaUrlValid} from '../lib/media-cache';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import ConnectInterfaceIcon from './ConnectInterfaceIcon';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {resolveCachedProfileFile,mediaCacheOwner,mediaPlaybackUrl} from '../lib/media-cache';
 
@@ -42,6 +43,7 @@ function readLast(viewer=mediaCacheOwner()): Persisted | null {
   } catch { return null; }
 }
 function icon(name: 'shuffle'|'previous'|'play'|'pause'|'next'|'repeat'|'volume'|'mute'|'close'|'more'|'music', size = 21) {
+  if (name === 'volume' || name === 'mute' || name === 'close') return <ConnectInterfaceIcon name={name === 'volume' ? 'sound' : name === 'mute' ? 'sound-off' : 'close'} size={size}/>;
   const paths: Record<typeof name, ReactNode> = {
     shuffle:<><path d="m16 3 5 0v5M4 20l7-7M14 10l7-7M4 4l6 6m4 4 7 7m-5 0h5v-5"/></>,
     previous:<><path d="M5 5v14"/><path d="m19 5-13 7 13 7z" fill="currentColor" stroke="none"/></>,
@@ -49,9 +51,6 @@ function icon(name: 'shuffle'|'previous'|'play'|'pause'|'next'|'repeat'|'volume'
     pause:<><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></>,
     next:<><path d="M19 5v14"/><path d="M5 5 18 12 5 19z" fill="currentColor" stroke="none"/></>,
     repeat:<><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></>,
-    volume:<><path d="M4 9h4l5-4v14l-5-4H4zM17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></>,
-    mute:<><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6m0-6-5 6"/></>,
-    close:<path d="M5 5l14 14M19 5 5 19"/>,
     more:<><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></>,
     music:<><path d="M8 18V5l11-2v13M8 18c0 3-6 4-6 1s6-4 6-1ZM19 16c0 3-6 4-6 1s6-4 6-1Z"/></>,
   };

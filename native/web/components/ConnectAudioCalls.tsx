@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import ConnectCallAvatar, { loadCallAvatarUrls } from './ConnectCallAvatar';
+import ConnectInterfaceIcon from './ConnectInterfaceIcon';
 import { traceCall } from '../lib/call-diagnostics';
 import {callOutputSupported,listedCallOutputs,chooseCallOutput,type ConnectCallOutput} from '../lib/connect-call-output'; // CONNECT_PWA_CALL_OUTPUT_UI_20261114
 
@@ -73,13 +74,13 @@ function holdIosCallScreenAwake(): () => void {
 }
 
 function Glyph({ name }: { name: 'call' | 'end' | 'mic' | 'muted' | 'speaker' }) {
+  if (name === 'speaker') return <ConnectInterfaceIcon name="sound" size={25}/>;
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: name === 'call' ? 2.0 : 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   const paths = {
     call: <path d="M6.3 3.2c-.65-.6-1.4-.6-2.05-.05L2.9 4.45c-.9.85-.85 2.05-.45 3.3 2.3 6.3 6.9 10.9 13.2 13.2 1.25.4 2.45.45 3.3-.45l1.3-1.35c.55-.65.55-1.4-.05-2.05l-3.65-2.9a1.8 1.8 0 0 0-2.2.15l-1.35 1.35A15 15 0 0 1 8.3 11l1.35-1.35a1.8 1.8 0 0 0 .15-2.2Z"/>,
     end: <><path d="M3.5 12c4.4-4.3 12.6-4.3 17 0"/><path d="M5.4 10.4 3 14.2m15.6-3.8 2.4 3.8"/></>,
     mic: <><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></>,
     muted: <><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8M3 3l18 18"/></>,
-    speaker: <><path d="M4 9v6h4l5 4V5L8 9zM17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></>,
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>{paths[name]}</svg>;
 }

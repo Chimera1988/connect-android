@@ -49,7 +49,7 @@
 /* CONNECT_PWA_LIST_PARITY_GESTURE_V1_20261114 — Calls list matches Contact cards. */
 .connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal .connect-call-history-list {
   border:0;
-  border-radius:18px;
+  border-radius:var(--connect-pwa-frame-radius,32px);
   overflow:hidden;
   background:transparent;
   box-shadow:none;
@@ -118,4 +118,24 @@
   .connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal .connect-call-history-date {
     max-width:72px;
   }
+}
+
+/* CONNECT_PWA_CALL_JOURNAL_GLASS_CONTROLS — match the dock's rounded glass. */
+.connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal
+  :is(.connect-call-new,.connect-call-editor-more,.connect-call-redial,.connect-call-history-filters > button) {
+  border-radius:999px;
+  border:1px solid var(--glass-stroke-hi,var(--border));
+  background:var(--glass-surface-strong,var(--panel));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13);
+}
+.connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal
+  :is(.connect-call-new,.connect-call-editor-more) {
+  width:42px;
+  height:42px;
+}
+.connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal
+  :is(.connect-call-history-filters > button[aria-pressed="true"],.connect-call-editor-more[aria-expanded="true"]) {
+  border-color:color-mix(in srgb,var(--accent) 51%,var(--glass-stroke-hi,var(--border)));
+  background:color-mix(in srgb,var(--accent) 29%,var(--glass-surface-strong,var(--panel)));
+  color:var(--text);
 }

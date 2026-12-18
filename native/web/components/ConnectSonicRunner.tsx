@@ -514,7 +514,7 @@ export default function ConnectSonicRunner() {
         margin: 14px 0 0 !important;
         padding: 0 14px !important;
         border: 1px solid var(--glass-stroke) !important;
-        border-radius: 22px !important;
+        border-radius: var(--connect-pwa-pill-radius,22px) !important;
         overflow: hidden;
         background: linear-gradient(130deg,
           color-mix(in srgb, var(--wave-secondary) 6%, rgba(107,141,183,.16)),

@@ -10,6 +10,7 @@ import {resolveCachedProfileFile,retireCachedProfileFile,purgeCachedProfileFile,
 import {readNativeCatalog} from '../lib/native-catalog';
 import { ConnectMusicLibrary } from './ConnectMusicSystem';
 import ConnectGalleryViewer from './ConnectGalleryViewer';
+import ConnectInterfaceIcon from './ConnectInterfaceIcon';
 
 export type ProfileMediaKind = 'photos' | 'videos' | 'music';
 
@@ -254,7 +255,7 @@ export default function ConnectProfileMedia({ client, userId, viewerId, kind, on
   }
 
   return <>
-    <header className="profile-top"><button type="button" className="icon-btn" onClick={onBack} aria-label="Вернуться в мой профиль"><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>‹</span></button><strong>{heading}</strong></header>
+    <header className="profile-top"><button type="button" className="icon-btn" onClick={onBack} aria-label="Вернуться в мой профиль"><ConnectInterfaceIcon name="back" size={25}/></button><strong>{heading}</strong></header>
     <div className="connect-profile-media-page">
       <div className="connect-profile-media-toolbar">
         <div><strong>{heading}</strong><small>{isOwner ? 'Медиатека профиля' : 'Медиа пользователя'} · {items.length} файлов</small></div>
