@@ -34,6 +34,8 @@ import ConnectProfileMedia, { type ProfileMediaKind } from '../components/Connec
 import ConnectGalleryViewer from '../components/ConnectGalleryViewer';
 import ConnectInterfaceIcon from '../components/ConnectInterfaceIcon';
 import {enablePwaDockDrag} from '../lib/pwa-dock-drag';
+import {MESSAGE_REACTIONS,type ReactionEmoji} from '../lib/message-reactions';
+import {useMessageReactions} from '../lib/use-message-reactions';
 import { ConnectMusicStatus } from '../components/ConnectMusicSystem';
 import { STICKER_PACKS, stickerFromBody, stickerBody, stickerUrl, type StickerPackId } from '../lib/stickers';
 import { loadWallpaper, saveWallpaper, clearWallpaper } from '../lib/wallpaper';
@@ -2528,6 +2530,17 @@ export default function Home() {
   // Reconcile pages containing only locally hidden rows without an empty-chat flash.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[activeChat,historyReadyChat,visibleMessages.length,historyLoadingMore,historyHasNewer,historyHasMore]);
+  const reactionChat = authGate==='verified' ? activeChat : null;
+  const reactionIds = reactionChat ? visibleMessages.filter(m=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(m.id)).map(m=>m.id).join(',') : '';
+  const reactions = useMessageReactions(supabase,reactionChat,user?.id || null,reactionIds);
+  const reactionIdSet = useMemo(()=>new Set(reactionIds.split(',')),[reactionIds]);
+  const canReact = (m:Message) => reactions.ready && reactionChat===m.conversation_id && !m.deleted_at && reactionIdSet.has(m.id);
+  async function chooseReaction(m:Message,emoji:ReactionEmoji) {
+    if(!canReact(m))return;
+    setMenuMessage(null);
+    try { await reactions.react(m.id,emoji); }
+    catch { setNotice('Не удалось сохранить реакцию. Попробуйте ещё раз.'); }
+  }
   const searchMatches=chatQuery.trim()?visibleMessages.filter(m=>m.body.toLocaleLowerCase('ru-RU').includes(chatQuery.trim().toLocaleLowerCase('ru-RU'))):[];
   function showMatch(index:number){if(!searchMatches.length)return;const i=(index+searchMatches.length)%searchMatches.length;setSearchPosition(i);requestAnimationFrame(()=>document.getElementById('msg-'+searchMatches[i].id)?.scrollIntoView({behavior:'smooth',block:'center'}));}
   function highlightMessage(body:string){if(!chatSearchOpen||!chatQuery.trim())return body;const i=body.toLocaleLowerCase('ru-RU').indexOf(chatQuery.trim().toLocaleLowerCase('ru-RU'));return i<0?body:<>{body.slice(0,i)}<mark className="chat-search-mark">{body.slice(i,i+chatQuery.trim().length)}</mark>{body.slice(i+chatQuery.trim().length)}</>;}
@@ -3410,7 +3423,7 @@ export default function Home() {
     if (m.deleted_at) return;
     const rect = element.getBoundingClientRect(); const root = shellRef.current?.getBoundingClientRect();
     const height = root?.height || window.innerHeight;
-    const optionsHeight = m.sender_id === user?.id ? 360 : 270;
+    const optionsHeight = (m.sender_id === user?.id ? 360 : 270) + (canReact(m) ? 58 : 0);
     setMenuTop(Math.min(Math.max(12, rect.top - (root?.top || 0) - 14), Math.max(12, height - optionsHeight - 12)));
     setMenuSide(m.sender_id === user?.id ? 'right' : 'left');
     setMenuMessage(m); setSwipe(null);
@@ -3585,6 +3598,7 @@ export default function Home() {
                 {historyHasMore&&<button type="button" className="connect-history-more" disabled={historyLoadingMore} onClick={()=>void loadOlderChatMessages()}>{historyLoadingMore?'Загружаем…':'Предыдущие сообщения'}</button>}
                 {visibleMessages.length === 0 ? <div className="empty-chat"><Icon name="message" size={32}/><span>{chatHistoryLoading||historyReadyChat!==activeChat||historyHasNewer||historyLoadingMore?'Загружаем переписку…':'Напишите первое сообщение'}</span></div> : visibleMessages.map((m,index) => {
                   const mine = m.sender_id === user.id;
+                  const reactionPills = !selectionMode && canReact(m) ? reactions.groups.get(m.id) : undefined;
                   const replied = m.reply_to ? visibleMessages.find(x => x.id === m.reply_to) : undefined;
                   return <div key={m.id} id={"msg-"+m.id} className="message-day-group">
                     {chatReadingEntry?.chatId === activeChat && chatReadingEntry.firstUnreadId === m.id
@@ -3627,6 +3641,9 @@ export default function Home() {
                       {m.attachment_kind!=='audio' && !isPlayableAudioFile(m) && !isVideoNote(m) && <div className="bubble-meta">{!m.deleted_at && isPlayableAudioFile(m) && <button type="button" className="connect-inline-audio-save" onClick={e=>{e.stopPropagation();void saveAttachment(m.attachment_path!,m.attachment_name || 'Аудиофайл')}}>Сохранить</button>}{m.edited_at && !m.deleted_at && <span>изменено · </span>}{timeLabel(m.created_at)}{mine && <MessageChecks delivered={Boolean(currentPeerState?.delivered && currentPeerState.delivered>=m.created_at || currentPeerState?.read && currentPeerState.read>=m.created_at)} read={Boolean(currentPeerState?.read && currentPeerState.read>=m.created_at)}/>}</div>}
                     </div>
                   </div>
+                  {!!reactionPills?.length&&<div className={'connect-message-reactions '+(mine?'is-outgoing':'')} role="group" aria-label="Реакции на сообщение">
+                    {reactionPills.map(({emoji,count,mine:pressed})=><button type="button" key={emoji} aria-label={`Реакция ${emoji}, ${count}`} aria-pressed={pressed} onClick={()=>void chooseReaction(m,emoji)}><span aria-hidden="true">{emoji}</span><small>{count}</small></button>)}
+                  </div>}
                   </div>;
                 })}
                 {historyHasNewer&&<button type="button" className="connect-history-more" disabled={historyLoadingMore} onClick={()=>void loadNewerChatMessages()}>{historyLoadingMore?'Загружаем…':'Следующие сообщения'}</button>}
@@ -3805,6 +3822,9 @@ export default function Home() {
       }}
     />}
     {authGate==='verified' && user && menuMessage && <div className="context-overlay" role="presentation" onClickCapture={e=>{if(Date.now()<suppressMessageClick.current){e.preventDefault();e.stopPropagation();}}} onPointerDownCapture={()=>{suppressMessageClick.current=0;clearGestureTimer();gesture.current=null;}} onKeyDownCapture={()=>{suppressMessageClick.current=0;}}><button className="context-backdrop" aria-label="Закрыть меню" type="button" onClick={() => setMenuMessage(null)}/><div className={"floating-menu menu-"+menuSide} role="dialog" aria-modal="true" aria-label="Действия с сообщением" style={{ top: `${menuTop}px` }}>
+      {canReact(menuMessage)&&<div className="connect-reaction-picker" role="group" aria-label="Выбрать реакцию">
+        {MESSAGE_REACTIONS.map(emoji=><button type="button" key={emoji} aria-label={`Реакция ${emoji}`} aria-pressed={reactions.groups.get(menuMessage.id)?.some(entry=>entry.emoji===emoji&&entry.mine)??false} onClick={()=>void chooseReaction(menuMessage,emoji)}>{emoji}</button>)}
+      </div>}
       {isKeyboardSticker(menuMessage) && <button type="button" onClick={() => void saveKeyboardStickerFavorite(menuMessage)} disabled={busy}><Icon name="plus" size={22}/>Добавить в избранное</button>}
       <button type="button" onClick={() => beginForward([menuMessage.id])}><Icon name="forward" size={22}/>Переслать</button>
       <button type="button" onClick={() => startSelection([menuMessage.id])}><Icon name="check" size={22}/>Выбрать</button>

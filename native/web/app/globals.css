@@ -712,3 +712,14 @@
 .connect-sticker-loading{display:flex;width:152px;height:152px;align-items:center;justify-content:center;background:transparent;color:var(--text);opacity:.5}
 .connect-sticker-loading i{display:block;width:23px;height:23px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:connect-sticker-spin .8s linear infinite}
 @keyframes connect-sticker-spin{to{transform:rotate(360deg)}}
+
+
+.connect-reaction-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;flex-shrink:0;padding:2px 3px 7px;margin:0 2px 3px;border-bottom:1px solid var(--border)}
+.connect-reaction-picker>button,.connect-message-reactions>button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.connect-reaction-picker>button{font-size:clamp(18px,5.7vw,23px);line-height:1;height:42px;padding:0}
+.connect-message-reactions{display:flex;flex-wrap:wrap;gap:4px;padding-top:3px}
+.connect-message-reactions.is-outgoing{justify-content:flex-end}
+.connect-message-reactions>button{min-height:32px;min-width:42px;padding:2px 8px;font-size:16px;background:var(--menu);border-color:var(--border)}
+.connect-message-reactions>button small{font-size:12px;font-variant-numeric:tabular-nums}
+.connect-reaction-picker>button[aria-pressed=true],.connect-message-reactions>button[aria-pressed=true]{background:var(--panel);background:color-mix(in srgb,var(--accent) 23%,var(--menu));border-color:var(--accent)}
+.connect-reaction-picker>button:focus-visible,.connect-message-reactions>button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
