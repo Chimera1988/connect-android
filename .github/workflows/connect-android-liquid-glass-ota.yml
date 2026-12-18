@@ -1,0 +1,1269 @@
+name: Connect Android | Install Liquid Glass UI OTA sources
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/connect-android-liquid-glass-ota.yml]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: connect-android-liquid-glass-ota-install
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'Chimera1988/connect-android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - name: Apply exact Android UI patch
+        env:
+          CONNECT_RUNNER_PATCH: |2
+            diff --git a/native/PARITY_SOURCE_LOCK.json b/native/PARITY_SOURCE_LOCK.json
+            index 863789a4c9e77c3f9188c537127fc0c6ff40d303..b3cc725b94ec9e026a5f15013edb79157a0b0ab8 100644
+            --- a/native/PARITY_SOURCE_LOCK.json
+            +++ b/native/PARITY_SOURCE_LOCK.json
+            @@ -194,35 +194,35 @@
+                 "tests/waveform.test.cjs": "0156ed9629aaf011ebd325dd3046f4847a6c2e2fb5353fa6e7f5771c7169b7af",
+                 "tests/web-assets.test.cjs": "e223e617db266e5c0f2e3b3034f8f803152e34f93b567a2007505218ff351f04",
+                 "tsconfig.json": "da1786c105d1877b8a2a8c10827220d2bd4a8c1cd47e720c2e764dfb737ebaa5",
+            -    "web/app/call-journal-editor.css": "b09d0794ecfa25ae705566174d9545af9ef26509d86c1e6a12a1a0a1b2f394c8",
+            +    "web/app/call-journal-editor.css": "a40a1afe82557c260cdabf7c9af4217f36c592629e517481244044d6675e46a1",
+                 "web/app/calls.css": "3db4bb52dc908dd1b533a27fef9e81a5ffa5b6e7b35c9f39b51e023f01d5aae9",
+            -    "web/app/connect-icons.css": "23586e1d35fb3928a2be024ca849c71cdfeb51cbf05cdef315d6b022cdf213ac",
+            +    "web/app/connect-icons.css": "f50ba1866dbf9d7266a3bd148d64261d66a86167d0f67c15daebd888755b1926",
+                 "web/app/connect-media-frame-overlay.css": "c49ceab39a3f3605b511e28636d135c7d61b1b6264e608e12c1ee0b490528a27",
+                 "web/app/connect-splash.css": "f7974c4c5d713dfbd8df956a27e47310f68cd8398c6293fa5d45e44601f3a2ff",
+                 "web/app/connect-unified-chat.css": "48e7eea81b435f538434da2aba9b27e10099cff4c295d1c1a4ff4011634e4177",
+            -    "web/app/globals.css": "29c312acbcda32fdd4fff3eba85ac68383f5ae9c4fc450332896a6f09f5845cc",
+            -    "web/app/liquid-glass.css": "9c09c1f49fcbcd4bc66735da0fa4cbd289d58914fe33459017e920b7ead31871",
+            +    "web/app/globals.css": "fadaf11207f9e0d24c4d65416d27db16f2282d371234423cab0ca834f465dbb3",
+            +    "web/app/liquid-glass.css": "980d299e33f1984bbb0b0e9f46a7d8103453e9c11031c543675870d29321cbb7",
+                 "web/app/music-system.css": "785aa2a3f387ea0fe71892549dd1fec493b5c0f37f642e3079828889d7f3e367",
+            -    "web/app/page.tsx": "ed42f666b8d95651880d242b708948a128ac1fb98a76372e2ccf6ae68190796f",
+            +    "web/app/page.tsx": "3d842dd6bd382a2a7b2d09ece20c34b50f93d7e4efae967656d6db7da47359a0",
+                 "web/app/profile-media.css": "0115f2ccd489a4a362a58313e5da9921c895bbe821dc67866fb91918d79cb5e2",
+            -    "web/components/ConnectAudioCalls.tsx": "8424af1ec46ccbf6b6a928d6929bb98acad7b9e32c3942c3d0cd5c4f9255d015",
+            +    "web/components/ConnectAudioCalls.tsx": "0bff49a614c443ceb53e3a454837987b6b720b0c340c25d980b8361a7e75c58e",
+                 "web/components/ConnectCacheSettings.tsx": "d5e27bf0827b4e913de7663491da6e16edfd414701a7be1140297748f780f0ab",
+                 "web/components/ConnectCallAvatar.tsx": "6b51f1ed45d0cb5975f4426b5da0395f4832068f9fdefe02f2590428e62b4e19",
+                 "web/components/ConnectCallBridge.tsx": "615abeb67037e45bd0811c451d40d57531cfa41e783dd70a26c4e74df5ca0839",
+                 "web/components/ConnectCallsHub.tsx": "6f3a71c7bc659d7e7de58d0c604aa47ba748dc3b274de7bf3f4b52ff8cc3f7de",
+                 "web/components/ConnectDynamicTheme.tsx": "ec8b82224c4e55023001757449834ecebff987baceaabfbf6925a9498b6ca2fc",
+            -    "web/components/ConnectGalleryViewer.tsx": "88e590923beeea881ee928b5333eb3208a3a6bb859a69913ef15942594ae7e1d",
+            +    "web/components/ConnectGalleryViewer.tsx": "14b5b547883fb48cff027b0bcb8acb72230c3c3d707c69424d523743912824d9",
+                 "web/components/ConnectHiddenMembers.tsx": "8fddffd939046b67f82a46bb5fe257ffe9b8e8299ecbf97f02135be6b28e10cb",
+            -    "web/components/ConnectMusicSystem.tsx": "562614f44150f0e97203809a6bd28588f59492de95daf86135fa976ec832055d",
+            +    "web/components/ConnectMusicSystem.tsx": "99307f14ec7cfbc98b2d24067012c27ec8fee2bfbb8650c0feb211d9d6408132",
+                 "web/components/ConnectNotificationSettings.tsx": "fe2db5dbff4d3bf4a149265f00292acad70f84ce35a862ee248f0035129d7838",
+            -    "web/components/ConnectProfileMedia.tsx": "1036c5339edb27dcb1430424613ef2d939974365b58a909ae3853b14b1610082",
+            +    "web/components/ConnectProfileMedia.tsx": "e85d338776616b1de92e4cc287e568b9179db2fb2b99f3ea9e055db689950056",
+                 "web/components/ConnectPushGuardian.tsx": "9556e6c438e0ef1eae4dfc260e11778075c06dd24b02f28f49d42b0754f2f8a7",
+                 "web/components/ConnectRecordingBar.tsx": "4603cc7a5090d6ef18b673f948d2ad15d0981248270327a4fc5b0c1549f680c6",
+            -    "web/components/ConnectSonicRunner.tsx": "f37d1d65986609074f9e2f27c6e900d5fa45f1a8b0f18b41a397a18dc523a9b4",
+            +    "web/components/ConnectSonicRunner.tsx": "1f0226810fc0ec8ade04e7483ccd46d9652794b342bec8261892b9b705f0c45f",
+                 "web/components/ConnectSplashScreen.tsx": "c445b84d86b8cf46eb1e1b5eed4af21e25ad2977c9afcbb51c7348d400a337f8",
+                 "web/components/ConnectUiCoordinator.tsx": "25cada3209eae2a037856cde9a5b80fc335a2703790ff7329184657985fcb40e",
+                 "web/components/ConnectWebPushDiagnostics.tsx": "334067493bb2639620234de2a7b17638b6d83cfe4445f8b4fda01a2111ed8632",
+            -    "web/components/InvitationCodes.tsx": "7232a34ec2ffe5d787309f6471a765f689b0b04c2f07a6cbd7132ce99d458e0d",
+            +    "web/components/InvitationCodes.tsx": "731591c12ee457309e46c5c03d86f4340a855bde8575b1a4f1b43651a9f700f0",
+                 "web/components/InviteShareButton.tsx": "220bbcf84dd70f8b76388339e3e3a89304def7b94e4ff83ea301e48bf92ff804",
+                 "web/hybrid/NativeCallSurface.tsx": "66b3f69490db9d17e7bfde73d8a9bceb71aaeeb8b87a4263660249c5fc45fdda",
+                 "web/hybrid/android.css": "e7274226c8c9b15df65e5637a49bfc10d04569c2e45f5f83e0e2baaac9f1f99f",
+            @@ -425,10 +425,15 @@
+                 "web/components/mine-tetris/game.d.mts": "97f242800a210da57be0e26876135f39bbe36887438594b37eb6ebe5b229975e",
+                 "web/components/mine-tetris/game.mjs": "75ddb6d62cdf516f098ac9124065af03d2c327a43a634ccc861f80ec19a61552",
+                 "web/components/mine-tetris/stone.svg": "4357444012bc3541cff5f2cf4201fc8686b634c31635e05f7f879815d7c59f35",
+            -    "web/components/mine-tetris/style.css": "c80ca512769251c126bc6a9189e53c557d4ef8ac160c2aa78430b053899e60c3"
+            +    "web/components/mine-tetris/style.css": "c80ca512769251c126bc6a9189e53c557d4ef8ac160c2aa78430b053899e60c3",
+            +    "tests/android-liquid-dock-ota.test.cjs": "ec9bcca8ffc46fcbf9e1dbfc71be49e62ec60b579584691ef4a9e30a6b2ef4ac",
+            +    "tests/android-settings-glass-ota.test.cjs": "36dc29fdb4aa25a1fd90b76c089e4a4c749c00912d27dd34bfa83c44a54732dd",
+            +    "web/components/ConnectInterfaceIcon.tsx": "bf76f703872ea19e440a90f4c03d4b94c0f68660f06c343c80be70d8c0e86bd5",
+            +    "web/lib/pwa-dock-drag.ts": "0d01d7b5a0f9984963a1bd58238379cb4886590aab6aa992a3629a036643017c"
+               },
+               "scopedPwaSources": {
+                 "runner": "9ef049d216414daa0e6100d842a10a982519eff6",
+            -    "tetris": "5ddeac47c499e91e48eb580440dd70fe9913c6e9"
+            +    "tetris": "5ddeac47c499e91e48eb580440dd70fe9913c6e9",
+            +    "interface": "c9be1395342d76ec7bd17adccd78d2b98ba6ca92"
+               }
+             }
+            diff --git a/native/tests/android-liquid-dock-ota.test.cjs b/native/tests/android-liquid-dock-ota.test.cjs
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..480821b80a562f66f477da5ce6ab8f0e3c1e239a
+            --- /dev/null
+            +++ b/native/tests/android-liquid-dock-ota.test.cjs
+            @@ -0,0 +1,141 @@
+            +const assert = require('node:assert/strict');
+            +const { readFileSync } = require('node:fs');
+            +const { join } = require('node:path');
+            +const test = require('node:test');
+            +const ts = require('typescript');
+            +const { chromium } = require('playwright-core');
+            +const source = path => readFileSync(join(__dirname,'..','web',path),'utf8');
+            +
+            +test('the installed WebView activates visual parity and binds only the dock drag', () => {
+            +  const page = source('app/page.tsx');
+            +  assert.match(page, /data-connect-pwa-list-parity=\{isNativeMediaRuntime\(\) \? 'true'/);
+            +  assert.match(page, /if\s*\(!dock\s*\|\|\s*!globalThis\.CSS\?\.supports/);
+            +  assert.match(page, /if\(!user\?\.id \|\| isNativeMediaRuntime\(\)\)return;\s*const shell=shellRef\.current;/, 'do not enable PWA back/forward swipe in Android');
+            +  assert.match(page, /return enablePwaDockDrag\(dock\)/);
+            +  assert.match(page, /<nav[^>]*ref=\{bindPwaDockDrag\}[^>]*className="bottom-nav"/);
+            +});
+            +
+            +test('Android WebView touch drags only the active glass and navigates on release', async () => {
+            +  const compiled = ts.transpileModule(source('lib/pwa-dock-drag.ts'), {
+            +    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}
+            +  }).outputText;
+            +  // Use the real cascade, including the later icon sheet that used to paint a second capsule.
+            +  const {posix} = require('node:path');
+            +  const css = [...source('hybrid/main.tsx').matchAll(/import '([^']+\.css)';/g)]
+            +    .map(([,name]) => source(posix.normalize('hybrid/'+name))).join('\n');
+            +  const hub = source('components/ConnectCallsHub.tsx');
+            +  const start = hub.indexOf('.connect-app .bottom-nav>.connect-calls-tab {');
+            +  const end = hub.indexOf('.connect-app .bottom-nav>.connect-calls-tab svg');
+            +  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+            +  try {
+            +    const page = await browser.newPage({viewport:{width:360,height:720},isMobile:true,hasTouch:true});
+            +    await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1">
+            +      <style>${css}${hub.slice(start,end)}</style>
+            +      <div class="connect-app" data-connect-pwa-list-parity="true"><div class="main-view"></div>
+            +        <nav class="bottom-nav"><button class="nav-tab selected">Чаты</button>
+            +          <button class="nav-tab">Контакты</button><button class="nav-tab">Настройки</button>
+            +          <button class="nav-tab connect-calls-tab">Звонки</button></nav>
+            +      </div>`);
+            +    await page.addScriptTag({content:`const exports={}; ${compiled}
+            +      const nav=document.querySelector('nav');
+            +      window.detach=exports.enablePwaDockDrag(nav);
+            +      window.clicks=[];
+            +      for(const b of nav.querySelectorAll('button')) b.addEventListener('click', () => {
+            +        window.clicks.push(b.textContent);
+            +        for(const c of nav.querySelectorAll('button')) {
+            +          if(b.classList.contains('connect-calls-tab') && c!==b) continue;
+            +          c.classList.toggle('selected',c===b);
+            +        }
+            +      });`});
+            +    const client = await page.context().newCDPSession(page);
+            +    const dock = page.locator('nav');
+            +    const locate = name => page.getByRole('button',{name});
+            +    const at = async name => {
+            +      const r = await locate(name).boundingBox();
+            +      return {x:r.x+r.width/2,y:r.y+r.height/2,id:1};
+            +    };
+            +    const tsend = (type,p) => client.send('Input.dispatchTouchEvent',{type,touchPoints:p?[p]:[]});
+            +    const clicks = () => page.evaluate(() => window.clicks);
+            +    const align = async name => {
+            +      const {x} = await at(name);
+            +      await page.waitForFunction(x => {
+            +        const el=document.querySelector('nav'),style=getComputedStyle(el,'::before');
+            +        return Math.abs(el.getBoundingClientRect().left+el.clientLeft+parseFloat(style.left)+
+            +          parseFloat(style.width)/2+new DOMMatrixReadOnly(style.transform).m41-x)<3;
+            +      },x,{timeout:2000});
+            +    };
+            +    const slide = async (from,to) => {
+            +      const p=await at(from),q=await at(to);
+            +      await tsend('touchStart',p);
+            +      for(let step=1;step<=4;step++) {
+            +        await tsend('touchMove',{...p,x:p.x+(q.x-p.x)*step/4});
+            +        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            +      }
+            +      return q;
+            +    };
+            +    await align('Чаты');
+            +    const roundedEnds = el => {
+            +      const css = getComputedStyle(el), halfHeight = el.getBoundingClientRect().height/2;
+            +      return [css.borderTopLeftRadius, css.borderTopRightRadius,
+            +        css.borderBottomLeftRadius, css.borderBottomRightRadius]
+            +        .every(value => parseFloat(value) >= halfHeight);
+            +    };
+            +    assert.equal(await dock.evaluate(roundedEnds),true,'Android dock end caps match the pill-shaped slider');
+            +    const selected = page.getByRole('button',{name:'Чаты'});
+            +    const paint = el => {
+            +      const s=getComputedStyle(el);
+            +      return [s.backgroundImage,s.boxShadow,s.borderTopColor];
+            +    };
+            +    assert.deepEqual(await selected.evaluate(paint),['none','none','rgba(0, 0, 0, 0)'],
+            +      'only the moving glass paints a highlight; the active button has no second tile');
+            +    await dock.evaluate(el => el.parentElement.removeAttribute('data-connect-pwa-list-parity'));
+            +    assert.notEqual((await selected.evaluate(paint))[0],'none','non-PWA still has its own selected button');
+            +    assert.equal(await dock.evaluate(roundedEnds),false,'non-PWA dock keeps its original corners');
+            +    await dock.evaluate(el => el.parentElement.setAttribute('data-connect-pwa-list-parity','true'));
+            +    await align('Чаты');
+            +    await slide('Чаты','Звонки');
+            +    // Chromium coalesces touchmove until the next frame, so wait on the drawn position.
+            +    await align('Звонки');
+            +    assert.deepEqual(await clicks(),[],'no change while holding the glass');
+            +    assert.equal(await selected.evaluate(el => getComputedStyle(el).color),
+            +      await locate('Контакты').evaluate(el => getComputedStyle(el).color),
+            +      'while dragging, the old icon no longer draws a separate accent');
+            +    await tsend('touchEnd');
+            +    await align('Звонки');
+            +    assert.deepEqual(await clicks(),['Звонки'],'one existing Calls click, no ghost click');
+            +
+            +    await slide('Звонки','Чаты');
+            +    await tsend('touchCancel');
+            +    await align('Звонки');
+            +    assert.deepEqual(await clicks(),['Звонки'],'cancel returns to the current tab');
+            +    const outside=await slide('Звонки','Чаты');
+            +    await tsend('touchMove',{...outside,y:outside.y-45});
+            +    await tsend('touchEnd');
+            +    await align('Звонки');
+            +    assert.deepEqual(await clicks(),['Звонки'],'releasing above the dock cancels the gesture');
+            +    await slide('Контакты','Настройки');
+            +    await tsend('touchEnd');
+            +    assert.deepEqual(await clicks(),['Звонки'],'swipe from an inactive tab does nothing');
+            +    const verticalStart=await at('Звонки');
+            +    await tsend('touchStart',verticalStart);
+            +    await tsend('touchMove',{...verticalStart,y:verticalStart.y-30});
+            +    await tsend('touchEnd');
+            +    assert.deepEqual(await clicks(),['Звонки'],'vertical gesture does not change tabs');
+            +    await locate('Контакты').tap();
+            +    await align('Контакты');
+            +    assert.deepEqual(await clicks(),['Звонки','Контакты'],'an ordinary tap still works');
+            +    await locate('Настройки').focus();
+            +    await page.keyboard.press('Enter');
+            +    await align('Настройки');
+            +    assert.deepEqual(await clicks(),['Звонки','Контакты','Настройки'],'keyboard still activates tabs');
+            +
+            +    await page.emulateMedia({reducedMotion:'reduce'});
+            +    await slide('Настройки','Чаты');
+            +    assert.deepEqual(await clicks(),['Звонки','Контакты','Настройки']);
+            +    await tsend('touchEnd');
+            +    await align('Чаты');
+            +    assert.deepEqual(await clicks(),['Звонки','Контакты','Настройки','Чаты']);
+            +    await page.evaluate(() => window.detach());
+            +    assert.equal(await dock.getAttribute('data-connect-dock-drag'),null);
+            +  } finally { await browser.close(); }
+            +});
+            diff --git a/native/tests/android-settings-glass-ota.test.cjs b/native/tests/android-settings-glass-ota.test.cjs
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..c12ceb63f144dcea65346fd43007100d76683463
+            --- /dev/null
+            +++ b/native/tests/android-settings-glass-ota.test.cjs
+            @@ -0,0 +1,80 @@
+            +const assert = require('node:assert/strict');
+            +const {readFileSync} = require('node:fs');
+            +const {join} = require('node:path');
+            +const test = require('node:test');
+            +const {chromium} = require('playwright-core');
+            +const read = path => readFileSync(join(__dirname,'..','web',path),'utf8');
+            +
+            +test('Android settings share the dock shape without changing game controls', async () => {
+            +  const {posix} = require('node:path');
+            +  const css = [...read('hybrid/main.tsx').matchAll(/import '([^']+\.css)';/g)]
+            +    .map(([,name]) => read(posix.normalize('hybrid/'+name))).join('\n');
+            +  const settings = read('app/page.tsx');
+            +  assert.match(settings,/stickers: 'smile',[\s\S]*usage: 'database',[\s\S]*notifications: 'bell',[\s\S]*data: 'archive'/);
+            +  assert.doesNotMatch(settings,/className="icon-btn new-chat"/);
+            +  assert.match(settings,/settingsPage==='about' && <ConnectOtaSettings\/>/);
+            +  const games = read('components/ConnectSonicRunner.tsx').match(/<style>\{\x60([\s\S]*?)\x60\}<\/style>/)?.[1];
+            +  assert.ok(games,'include the shortcut portal’s actual late-loading styles');
+            +  const html = `<div class="main-view">
+            +    <header class="simple-header"><button class="icon-btn">Назад</button></header>
+            +    <div class="settings-content">
+            +      <div class="settings-menu"><div class="settings-segment-start settings-segment-end"><button class="settings-menu-row"><span class="setting-icon"><svg width="19" height="19"></svg></span>О приложении</button></div>
+            +        <div class="connect-runner-settings-item"><button class="settings-menu-row">Если скучно</button></div></div>
+            +      <button class="logout-button">Выйти из аккаунта</button>
+            +      <div class="settings-group data-settings"><button class="settings-action">Экспорт</button>
+            +        <div class="connect-cache-row"><button>Очистить кеш</button></div>
+            +        <div class="connect-notifications"><select><option>Звук</option></select><button>Подключить</button></div>
+            +      </div>
+            +      <div class="theme-buttons"><button>Тёмная</button></div>
+            +      <button class="connect-theme-choice"><span class="connect-theme-thumbnail"></span>Волны</button>
+            +      <section class="connect-admin-usage"><div class="connect-usage-summary">Итого</div><div class="connect-usage-panel">
+            +        <div class="connect-usage-toolbar"><button>Обновить</button></div><div class="connect-usage-limit"><select><option>1 ГБ</option></select></div>
+            +      </div></section>
+            +    </div>
+            +    <section class="connect-minigames-root"><header class="connect-runner-head"><div class="connect-minigames-return"><button>К играм</button></div></header>
+            +      <div class="connect-minigames-list"><button class="connect-minigames-card">Соник</button></div>
+            +      <div class="connect-runner-actions"><button>Играть</button></div>
+            +    </section>
+            +  </div>`;
+            +  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+            +  try {
+            +    for(const [width,theme] of [[320,'dark'],[390,'light']]) {
+            +      const page = await browser.newPage({viewport:{width,height:820},hasTouch:true,isMobile:true});
+            +      await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}\n${games}</style>
+            +        <main class="connect-app ${theme}" data-connect-pwa-list-parity="true" style="--accent:#198f78">${html}<nav class="bottom-nav"></nav><div class="search-field"></div></main>
+            +        <div class="connect-settings-invite" style="border-radius:var(--connect-invite-frame-radius,18px);box-shadow:var(--connect-invite-shadow,0 12px 60px #0009)"><button style="border-radius:var(--connect-invite-control-radius,10px)">Закрыть</button></div>`);
+            +      const radius = selector=>page.locator(selector).evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius));
+            +      for(const selector of ['.connect-runner-settings-item','.logout-button','.simple-header .icon-btn','.settings-action',
+            +        '.connect-cache-row button','.connect-notifications select','.connect-notifications button','.theme-buttons button',
+            +        '.connect-usage-toolbar button','.connect-usage-limit select','.connect-minigames-return button','.connect-settings-invite button'])
+            +        assert.equal(await radius(selector),999,selector);
+            +      for(const selector of ['.settings-group.data-settings','.connect-usage-summary','.connect-usage-panel','.connect-minigames-card','.connect-settings-invite'])
+            +        assert.equal(await radius(selector),32,selector);
+            +      assert.equal(await radius('.connect-theme-choice'),24);
+            +      assert.equal(await page.locator('.settings-menu-row .setting-icon svg').first().evaluate(el=>el.clientWidth),24);
+            +      assert.equal(await radius('.connect-runner-actions button'),15);
+            +      const shadow = selector=>page.locator(selector).evaluate(el=>getComputedStyle(el).boxShadow);
+            +      const isOuter = value=>value !== 'none' && value.split(/,(?![^()]*\))/).some(part=>!part.includes('inset'));
+            +      for(const selector of ['.settings-segment-start','.connect-runner-settings-item','.logout-button','.data-settings','.settings-action',
+            +        '.connect-usage-panel','.connect-settings-invite'])
+            +        assert.ok(!isOuter(await shadow(selector)),selector+' must not cast a shadow outside its edges');
+            +      assert.ok(isOuter(await shadow('.search-field')),'leave shadow elsewhere in the app');
+            +      const surface = await page.locator('.settings-segment-start').evaluate(el=>{
+            +        const s=getComputedStyle(el);
+            +        return [s.backgroundImage,s.backdropFilter,s.borderTopWidth,s.boxShadow];
+            +      });
+            +      assert.match(surface[0],/gradient/,'card still has a glass tint');
+            +      assert.match(surface[1],/blur/,'card still blurs the wallpaper');
+            +      assert.equal(surface[2],'1px','card still has a border');
+            +      assert.match(surface[3],/inset/,'card retains its inner highlight');
+            +      await page.locator('.connect-app').evaluate(el=>el.removeAttribute('data-connect-pwa-list-parity'));
+            +      assert.equal(await radius('.connect-runner-settings-item'),22);
+            +      assert.ok(isOuter(await shadow('.settings-segment-start')),'unscoped fallback keeps its existing shadow');
+            +      assert.ok(isOuter(await shadow('.connect-settings-invite')),'unscoped fallback keeps the invitation shadow');
+            +      assert.equal(await radius('.logout-button'),18);
+            +      assert.equal(await radius('.connect-settings-invite'),18);
+            +      assert.equal(await radius('.connect-minigames-card'),17);
+            +      await page.close();
+            +    }
+            +  } finally {await browser.close();}
+            +});
+            diff --git a/native/web/app/call-journal-editor.css b/native/web/app/call-journal-editor.css
+            index 3bd453c77518ab09d12497aa55e79722644e5197..b293333ced0acc9925ccb5f708754aa9413de93b 100644
+            --- a/native/web/app/call-journal-editor.css
+            +++ b/native/web/app/call-journal-editor.css
+            @@ -49,7 +49,7 @@
+             /* CONNECT_PWA_LIST_PARITY_GESTURE_V1_20261114 — Calls list matches Contact cards. */
+             .connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal .connect-call-history-list {
+               border:0;
+            -  border-radius:18px;
+            +  border-radius:var(--connect-pwa-frame-radius,32px);
+               overflow:hidden;
+               background:transparent;
+               box-shadow:none;
+            @@ -119,3 +119,23 @@
+                 max-width:72px;
+               }
+             }
+            +
+            +/* CONNECT_PWA_CALL_JOURNAL_GLASS_CONTROLS — match the dock's rounded glass. */
+            +.connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal
+            +  :is(.connect-call-new,.connect-call-editor-more,.connect-call-redial,.connect-call-history-filters > button) {
+            +  border-radius:999px;
+            +  border:1px solid var(--glass-stroke-hi,var(--border));
+            +  background:var(--glass-surface-strong,var(--panel));
+            +  box-shadow:inset 0 1px 0 rgba(255,255,255,.13);
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal
+            +  :is(.connect-call-new,.connect-call-editor-more) {
+            +  width:42px;
+            +  height:42px;
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal
+            +  :is(.connect-call-history-filters > button[aria-pressed="true"],.connect-call-editor-more[aria-expanded="true"]) {
+            +  border-color:color-mix(in srgb,var(--accent) 51%,var(--glass-stroke-hi,var(--border)));
+            +  background:color-mix(in srgb,var(--accent) 29%,var(--glass-surface-strong,var(--panel)));
+            +  color:var(--text);
+            +}
+            diff --git a/native/web/app/connect-icons.css b/native/web/app/connect-icons.css
+            index 3b4ae7aaa713bb204f3a9596b75cc34fdf82feda..13c69af0eeff7e99edeef89ba199fc4b727e84a4 100644
+            --- a/native/web/app/connect-icons.css
+            +++ b/native/web/app/connect-icons.css
+            @@ -24,7 +24,8 @@
+               font-weight: 640;
+               line-height: 1.25;
+             }
+            -.connect-app .bottom-nav .nav-tab.selected {
+            +/* PWA paints selection on the moving dock lens, never on a second tile. */
+            +.connect-app:not([data-connect-pwa-list-parity="true"]) .bottom-nav .nav-tab.selected {
+               color: var(--accent);
+               border: 1px solid color-mix(in srgb, var(--accent) 34%, rgba(186,218,250,.15)) !important;
+               background: linear-gradient(145deg,
+            diff --git a/native/web/app/globals.css b/native/web/app/globals.css
+            index 86b63e0858491167dc8e910cd6444ca1297c0df4..21aab71e011a1d87cab9ce074832ff217a492803 100644
+            --- a/native/web/app/globals.css
+            +++ b/native/web/app/globals.css
+            @@ -193,7 +193,7 @@
+             .connect-album-preview img,.connect-album-preview video{width:100%;height:70px;object-fit:cover;display:block}
+             .connect-album-preview .connect-file-placeholder{display:grid;place-items:center;height:70px}
+             .connect-album-filename{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;padding:2px 5px}
+            -.connect-album-preview>button{position:absolute;top:3px;right:3px;background:#121620d9;color:white;border:0;border-radius:50%;width:25px;height:25px;font-size:20px;line-height:20px}
+            +.connect-album-preview>button{position:absolute;top:3px;right:3px;background:#121620d9;color:white;border:0;border-radius:50%;width:25px;height:25px;display:grid;place-items:center;padding:0}
+             .connect-album-send{align-self:flex-end;border:0;border-radius:9px;padding:8px 14px;background:var(--accent);color:white;font-weight:600}
+             /* Stickers retain their frameless layout. */
+             .bubble.sticker-bubble,.bubble.sent.sticker-bubble,.bubble.received.sticker-bubble{width:auto!important;min-width:0!important;max-width:min(82vw,180px)!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:0!important}
+            diff --git a/native/web/app/liquid-glass.css b/native/web/app/liquid-glass.css
+            index ec8300ff4fe584715797ebe64dca6b226582f88e..a36b176d0ef962a24b5d90e8d5a50ff58ea92613 100644
+            --- a/native/web/app/liquid-glass.css
+            +++ b/native/web/app/liquid-glass.css
+            @@ -190,6 +190,13 @@
+               box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 3px 10px rgba(0,0,0,.18);
+             }
+             
+            +/* PWA settings landing rows have bare icons; keep their alignment and hit area. */
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-menu-row > .setting-icon {
+            +  background: transparent;
+            +  border: 0;
+            +  box-shadow: none;
+            +}
+            +
+             /* Chats & contacts: subtle separators over glass, without opaque bands. */
+             .connect-app .chat-rows .dialog-entry {
+               background: linear-gradient(110deg, rgba(40, 57, 76, .33), rgba(25, 35, 51, .21));
+            @@ -272,6 +279,14 @@
+               box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 10px 28px rgba(0,0,0,.15);
+             }
+             .connect-app .settings-menu-row:active { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-menu-row:active {
+            +  background: transparent;
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-menu-row > .setting-icon > svg {
+            +  width: 24px;
+            +  height: 24px;
+            +}
+            +
+             .connect-app .settings-hint { line-height: 1.5; }
+             .connect-app .settings-content { padding-bottom: 30px; }
+             .connect-app .wallpaper-settings .settings-action {
+            @@ -2602,11 +2617,72 @@
+               background:rgba(255,255,255,.76);
+             }
+             
+            +/* PWA primary tabs: dock-like endcaps, keeping adjoining rows joined. */
+            +.connect-app[data-connect-pwa-list-parity="true"] {
+            +  --connect-pwa-frame-radius:32px;
+            +  --connect-pwa-pill-radius:999px;
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .main-view > .search-field,
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-content > .settings-profile {
+            +  border-radius:999px;
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] :is(.chat-rows .dialog-entry, .contact-rows .contact-row):first-child,
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-menu > .settings-segment-start {
+            +  border-top-left-radius:var(--connect-pwa-frame-radius);
+            +  border-top-right-radius:var(--connect-pwa-frame-radius);
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] :is(.chat-rows .dialog-entry, .contact-rows .contact-row):last-child,
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-menu > .settings-segment-end {
+            +  border-bottom-left-radius:var(--connect-pwa-frame-radius);
+            +  border-bottom-right-radius:var(--connect-pwa-frame-radius);
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .chat-rows .dialog-entry > .dialog-row {
+            +  border-radius:inherit;
+            +}
+            +
+            +/* PWA settings: round controls without changing groups, colors or game playfields. */
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-content :is(
+            +  .logout-button, .settings-action, .theme-buttons button, .connect-cache-row button,
+            +  .connect-notifications button, .connect-notifications select,
+            +  .connect-usage-toolbar button, .connect-usage-limit select, .connect-usage-dashboard-link
+            +),
+            +.connect-app[data-connect-pwa-list-parity="true"] .simple-header:has(+ .settings-content) > .icon-btn,
+            +.connect-app[data-connect-pwa-list-parity="true"] .connect-minigames-root .connect-minigames-return > button {
+            +  border-radius:var(--connect-pwa-pill-radius);
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-content :is(
+            +  .settings-group:not(.settings-menu), .connect-usage-summary, .connect-usage-panel
+            +),
+            +.connect-app[data-connect-pwa-list-parity="true"] .connect-minigames-list .connect-minigames-card {
+            +  border-radius:var(--connect-pwa-frame-radius);
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-content :is(.connect-theme-choice, .connect-usage-totals > div) {
+            +  border-radius:24px;
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-content .connect-theme-thumbnail {
+            +  border-radius:19px;
+            +}
+            +/* PWA settings glass keeps its inner edge without casting a halo into the gaps. */
+            +.connect-app[data-connect-pwa-list-parity="true"] .settings-content :is(
+            +  .settings-menu > div, .settings-profile, .settings-group:not(.settings-menu),
+            +  .logout-button, .settings-action
+            +) {
+            +  box-shadow:var(--v4-highlight);
+            +}
+            +/* Admin invitation dialogs are siblings of the app shell; logged-out registration stays unchanged. */
+            +body:has(.connect-app[data-connect-pwa-list-parity="true"]) .connect-settings-invite {
+            +  --connect-invite-frame-radius:32px;
+            +  --connect-invite-control-radius:999px;
+            +  --connect-invite-shadow:none;
+            +}
+            +
+             /* CONNECT_PWA_DOCK_MOTION_NESTED_GESTURES_V1_20261114
+                Liquid-glass moving selection capsule, scoped to the PWA.
+            -   Only the highlight moves. All four buttons remain in place and clickable. */
+            +   Only the highlight moves. All four buttons remain in place and clickable.
+            +   Each destination restarts the independent stretch, including skipped tabs. */
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav {
+               isolation:isolate;
+            +  border-radius:999px;
+               justify-content:space-between;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav::before {
+            @@ -2617,18 +2693,19 @@
+               bottom:4px;
+               left:4px;
+               width:calc((100% - 8px) / 3);
+            -  border-radius:18px;
+            +  border-radius:999px;
+               z-index:0;
+               pointer-events:none;
+            -  background:linear-gradient(145deg,
+            -    color-mix(in srgb,var(--wave-primary,var(--accent)) 10%,rgba(222,231,241,.21)),
+            -    color-mix(in srgb,var(--wave-secondary,var(--accent)) 7%,rgba(174,192,215,.16)));
+            -  border:1px solid color-mix(in srgb,var(--glass-stroke-hi) 70%,rgba(255,255,255,.13));
+            -  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 15px rgba(0,0,0,.13);
+            -  -webkit-backdrop-filter:blur(18px) saturate(140%);
+            -  backdrop-filter:blur(18px) saturate(140%);
+            +  background:
+            +    radial-gradient(ellipse at 42% 0%,rgba(242,252,255,.28),transparent 74%),
+            +    linear-gradient(155deg,
+            +      color-mix(in srgb,var(--accent) 25%,rgba(222,231,241,.31)),
+            +      color-mix(in srgb,var(--wave-secondary,var(--accent)) 12%,rgba(174,192,215,.25)));
+            +  border:1px solid color-mix(in srgb,var(--glass-stroke-hi) 62%,rgba(235,249,255,.32));
+            +  box-shadow:inset 0 1px 0 rgba(255,255,255,.33),0 0 15px color-mix(in srgb,var(--accent) 32%,transparent);
+               transform:translate3d(0,0,0);
+            -  transition:transform .44s cubic-bezier(.2,1.12,.34,1),width .24s ease,background-color .24s ease;
+            +  transition:transform .36s cubic-bezier(.22,.75,.22,1),width .24s ease;
+            +  animation:connect-dock-stretch-chats .36s ease-out;
+               will-change:transform;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:has(> .connect-calls-tab)::before {
+            @@ -2636,15 +2713,19 @@
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:has(> .nav-tab:nth-child(2).selected):not(:has(> .connect-calls-tab.selected))::before {
+               transform:translate3d(100%,0,0);
+            +  animation-name:connect-dock-stretch-contacts;
+             }
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:has(> .nav-tab:nth-child(3).selected):not(:has(> .connect-calls-tab.selected))::before {
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:has(> .connect-calls-tab):has(> .nav-tab:nth-child(3).selected):not(:has(> .connect-calls-tab.selected))::before {
+               transform:translate3d(300%,0,0);
+            +  animation-name:connect-dock-stretch-settings;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:not(:has(> .connect-calls-tab)):has(> .nav-tab:nth-child(3).selected)::before {
+               transform:translate3d(200%,0,0);
+            +  animation-name:connect-dock-stretch-settings;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:has(> .connect-calls-tab.selected)::before {
+               transform:translate3d(200%,0,0);
+            +  animation-name:connect-dock-stretch-calls;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab {
+               position:relative;
+            @@ -2658,15 +2739,44 @@
+               transition:color .23s ease;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab.selected {
+            -  color:var(--accent);
+            +  color:color-mix(in srgb,var(--accent) 45%,var(--text));
+             }
+             .connect-app.light[data-connect-pwa-list-parity="true"] .bottom-nav::before {
+            -  background:linear-gradient(145deg,rgba(73,92,115,.19),rgba(106,124,143,.13));
+            -  border-color:rgba(65,88,118,.19);
+            -  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 10px rgba(42,67,93,.10);
+            -}
+            +  background:
+            +    radial-gradient(ellipse at 42% 0%,rgba(255,255,255,.48),transparent 74%),
+            +    linear-gradient(145deg,rgba(73,92,115,.23),rgba(106,124,143,.16));
+            +  border-color:rgba(65,88,118,.24);
+            +  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 10px rgba(42,67,93,.12);
+            +}
+            +/* Transform handles position; scale stretches only the glass, never the buttons. */
+            +@keyframes connect-dock-stretch-chats { 28% {scale:1.13 .97} }
+            +@keyframes connect-dock-stretch-contacts { 28% {scale:1.13 .97} }
+            +@keyframes connect-dock-stretch-calls { 28% {scale:1.13 .97} }
+            +@keyframes connect-dock-stretch-settings { 28% {scale:1.13 .97} }
+             @media(prefers-reduced-motion:reduce) {
+            -  .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav::before {transition:none;will-change:auto;}
+            +  .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav::before {transition:none;animation:none !important;will-change:auto;}
+            +  .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab {transition:none;}
+            +}
+            +
+            +/* PWA dock: the finger moves the existing decorative glass, not a row of buttons. */
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav[data-connect-dock-drag] {
+            +  touch-action:pan-y pinch-zoom;
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav[data-connect-dock-dragging]::before {
+            +  transform:translate3d(var(--connect-dock-drag-x,0px),0,0) !important;
+            +  transition:none;
+            +  animation:none !important;
+            +}
+            +/* Keep the old destination semantically selected until release, but let the moving glass own the visual emphasis. */
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav[data-connect-dock-dragging] > .nav-tab {
+            +  color:var(--muted);
+            +  transition:none;
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav[data-connect-dock-dragging] > .nav-tab.selected .nav-symbol svg {
+            +  filter:none;
+            +}
+            +@media(prefers-reduced-motion:no-preference) {
+            +  .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav[data-connect-dock-dragging]::before {scale:1.08 .98;}
+             }
+             
+             /* CONNECT_PWA_CHAT_COMPACT_OFFLINE_V1_20261115 — offline chats use the same 46px avatar as Contacts.
+            @@ -2682,35 +2792,6 @@
+             }
+             
+             
+            -/* CONNECT_ANDROID_STATIC_DOCK_UI_20261116
+            -   Four fixed grid slots also before the Calls portal mounts. No sliding ghost
+            -   highlight: the selected button receives its own steady liquid-glass tile. */
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav {
+            -  display:grid !important;
+            -  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+            -  align-items:stretch;
+            -  justify-content:stretch;
+            -}
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav::before {
+            -  display:none !important;
+            -  content:none !important;
+            -}
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab {
+            -  width:100%; min-width:0; max-width:none;
+            -  transition:none !important;
+            -}
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab:nth-child(1) {grid-column:1;}
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab:nth-child(2) {grid-column:2;}
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .connect-calls-tab {grid-column:3;}
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab:nth-child(3):not(.connect-calls-tab) {grid-column:4;}
+            -.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab.selected {
+            -  background:linear-gradient(145deg,
+            -    color-mix(in srgb,var(--accent) 18%,rgba(150,174,206,.18)),
+            -    color-mix(in srgb,var(--accent) 8%,rgba(28,45,71,.35))) !important;
+            -  border:1px solid color-mix(in srgb,var(--accent) 35%,var(--glass-stroke-hi)) !important;
+            -  box-shadow:inset 0 1px 0 rgba(255,255,255,.16) !important;
+            -  border-radius:17px;
+            -}
+             /* CONNECT_ANDROID_CALL_LIST_CLEAR_UI_20261116
+                Let the chosen wave wallpaper show through: no second backdrop or opaque
+                group slab below call records; separators remain for readability. */
+            @@ -2723,10 +2804,8 @@
+               background:transparent !important;
+               border:0 !important;
+               box-shadow:none !important;
+            -  border-radius:0 !important;
+            -  overflow:visible !important;
+             }
+            -.connect-app .main-view .connect-call-history-item {
+            +.connect-app:not([data-connect-pwa-list-parity="true"]) .main-view .connect-call-history-item {
+               background:transparent !important;
+               border-bottom:1px solid color-mix(in srgb,var(--glass-stroke-hi) 48%,transparent) !important;
+             }
+            @@ -2795,7 +2874,7 @@
+             
+             
+             /* CONNECT_ANDROID_PWA_DOCK_PARITY_20261116
+            -   Same screen ownership and sliding capsule as the verified PWA (14 Nov).
+            +   Use the shared moving glass lens with fixed Android WebView columns.
+                Keep all FOUR physical slots fixed even while the Calls portal mounts.
+                A transparent capsule travels; the actual navigation buttons never move.
+                Android 10 WebView uses the same click sequence as iOS PWA. */
+            @@ -2811,18 +2890,17 @@
+               display:block !important;
+               width:calc((100% - 8px) / 4) !important;
+               transform:translate3d(0,0,0);
+            -  transition:transform .34s cubic-bezier(.2,1.12,.34,1);
+               will-change:transform;
+               pointer-events:none;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:has(> .nav-tab:nth-child(2).selected):not(:has(> .connect-calls-tab.selected))::before {
+            -  transform:translate3d(100%,0,0) !important;
+            +  transform:translate3d(100%,0,0);
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:has(> .connect-calls-tab.selected)::before {
+            -  transform:translate3d(200%,0,0) !important;
+            +  transform:translate3d(200%,0,0);
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav:not(:has(> .connect-calls-tab.selected)):has(> .nav-tab:nth-child(3):not(.connect-calls-tab).selected)::before {
+            -  transform:translate3d(300%,0,0) !important;
+            +  transform:translate3d(300%,0,0);
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab {
+               min-width:0;
+            @@ -2831,20 +2909,31 @@
+               background:transparent !important;
+               border-color:transparent !important;
+               box-shadow:none !important;
+            -  transition:color .23s ease !important;
+             }
+             .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab.selected {
+               background:transparent !important;
+               border-color:transparent !important;
+               box-shadow:none !important;
+            -  color:var(--accent);
+             }
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab:nth-child(1) {grid-column:1;grid-row:1;}
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab:nth-child(2) {grid-column:2;grid-row:1;}
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .connect-calls-tab {grid-column:3;grid-row:1;}
+            +.connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab:nth-child(3):not(.connect-calls-tab) {grid-column:4;grid-row:1;}
+             @media(prefers-reduced-motion:reduce) {
+               .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav::before {
+                 transition:none !important;
+                 will-change:auto;
+               }
+             }
+            +/* Old WebViews keep ordinary tab taps and an independent selected tile. */
+            +@supports not selector(:has(*)) {
+            +  .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav::before {display:none !important;}
+            +  .connect-app[data-connect-pwa-list-parity="true"] .bottom-nav > .nav-tab.selected {
+            +    background:var(--v4-control) !important;
+            +    border-color:var(--v4-border) !important;
+            +    border-radius:999px;
+            +  }
+            +}
+             /* Unlike general .connect-notifications > div, the two sound sections must
+                stretch to the SAME horizontal edges as the surrounding settings cards. */
+             .connect-app .connect-android-notification-settings .connect-android-sounds {
+            @@ -2949,3 +3038,17 @@
+               .connect-app .connect-android-notification-settings .connect-sound-topline .connect-sound-mute {gap:5px;font-size:11px;}
+               .connect-app .connect-android-notification-settings .connect-native-push-actions button.connect-native-push-action {font-size:11px!important;gap:4px;}
+             }
+            +
+            +
+            +/* Android-only sound settings keep their native actions and share the new frames. */
+            +.connect-app[data-connect-pwa-list-parity="true"] .connect-android-notification-settings :is(
+            +  .connect-sound-options, .connect-sound-card, .connect-native-push-check
+            +) {
+            +  border-radius:var(--connect-pwa-frame-radius);
+            +  box-shadow:var(--v4-highlight);
+            +}
+            +.connect-app[data-connect-pwa-list-parity="true"] .connect-android-notification-settings :is(
+            +  button.connect-native-push-action, .connect-sound-icon-row button
+            +) {
+            +  border-radius:var(--connect-pwa-pill-radius) !important;
+            +}
+            diff --git a/native/web/app/page.tsx b/native/web/app/page.tsx
+            index 392094dbea951975adc62703907a924bf09171e7..ba63b366496a5332bca3d117f10a8e68d70d8139 100644
+            --- a/native/web/app/page.tsx
+            +++ b/native/web/app/page.tsx
+            @@ -32,6 +32,8 @@ import ConnectHiddenMembers from '../components/ConnectHiddenMembers';
+             import ConnectSplashScreen from '../components/ConnectSplashScreen';
+             import ConnectProfileMedia, { type ProfileMediaKind } from '../components/ConnectProfileMedia';
+             import ConnectGalleryViewer from '../components/ConnectGalleryViewer';
+            +import ConnectInterfaceIcon from '../components/ConnectInterfaceIcon';
+            +import {enablePwaDockDrag} from '../lib/pwa-dock-drag';
+             import { ConnectMusicStatus } from '../components/ConnectMusicSystem';
+             import { STICKER_PACKS, stickerFromBody, stickerBody, stickerUrl, type StickerPackId } from '../lib/stickers';
+             import { loadWallpaper, saveWallpaper, clearWallpaper } from '../lib/wallpaper';
+            @@ -146,15 +148,22 @@ function isPlayableAudioFile(m: Message): boolean {
+             type ChatReadingEntry = { chatId: string; readAt: string; firstUnreadId: string | null; anchorId: string | null };
+             type Gesture = { id: string; x: number; y: number; dx: number; dy: number; timer: number | null; opened: boolean };
+             type IconName = 'chats' | 'contacts' | 'settings' | 'smile' | 'back' | 'search' | 'write' | 'send' | 'reply' |
+            -  'edit' | 'copy' | 'trash' | 'close' | 'check' | 'moon' | 'sun' | 'logout' | 'shield' | 'info' | 'chevron' | 'arrow' | 'message' | 'camera' | 'user' | 'plus' | 'mic' | 'stop' | 'file' | 'play' | 'dots' | 'forward';
+            +  'edit' | 'copy' | 'trash' | 'close' | 'check' | 'moon' | 'sun' | 'logout' | 'shield' | 'info' | 'chevron' | 'arrow' | 'message' | 'camera' | 'user' | 'plus' | 'mic' | 'stop' | 'file' | 'play' | 'dots' | 'forward' | 'bell' | 'database' | 'archive';
+            +
+            +const SETTINGS_ICON_OVERRIDES: Partial<Record<SettingsPage, IconName>> = {
+            +  stickers: 'smile',
+            +  usage: 'database',
+            +  notifications: 'bell',
+            +  data: 'archive',
+            +};
+             
+             function Icon({ name, size = 22, stroke = 1.9 }: { name: IconName; size?: number; stroke?: number }) {
+            +  if (name === 'back' || name === 'close') return <ConnectInterfaceIcon name={name} size={size}/>;
+               const common = { fill: 'none', stroke: 'currentColor', strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+            -  const paths: Record<IconName, React.ReactNode> = {
+            +  const paths: Record<Exclude<IconName,'back'|'close'>, React.ReactNode> = {
+                 chats: <><path d="M4.6 9.8c-1.7 1.5-2.3 3.9-1.5 6.1.3.8.7 1.4 1.2 2l-1 2.6 3.1-.9c1.1.5 2.2.6 3.3.5"/><path d="M12.7 3.3c4.2 0 7.6 3.3 7.6 7.4 0 1.5-.4 2.9-1.1 4.1l.9 3.5-3.5-1.1c-1.2.7-2.6 1.1-4 1.1-4.2 0-7.6-3.3-7.6-7.6s3.4-7.4 7.7-7.4Z"/></>,
+                 contacts: <><circle cx="7.7" cy="8.2" r="2.3"/><circle cx="16.2" cy="7.9" r="2.55"/><path d="M3.1 18.7v-.6c0-2.7 2.1-4.6 4.6-4.6 1.1 0 2.1.3 2.9.9"/><path d="M11.3 19.3v-.7c0-2.8 2.2-4.7 4.9-4.7s4.9 1.9 4.9 4.7v.7h-9.8Z"/></>,
+                 settings: <><path d="M10.4 2.4h3.2l.65 2.2c.64.2 1.25.46 1.8.78l2.1-.97 2.25 2.25-.98 2.08c.32.56.58 1.16.77 1.8l2.21.66v3.2l-2.21.65c-.19.65-.45 1.25-.77 1.81l.98 2.08-2.25 2.25-2.1-.97c-.55.32-1.16.58-1.8.77l-.65 2.21h-3.2l-.65-2.21c-.64-.19-1.25-.45-1.81-.77l-2.08.97-2.25-2.25.97-2.08c-.32-.56-.58-1.16-.77-1.81l-2.21-.65v-3.2l2.21-.66c.19-.64.45-1.24.77-1.8l-.97-2.08 2.25-2.25 2.08.97c.56-.32 1.17-.58 1.81-.78z"/><circle cx="12" cy="12.8" r="2.9"/></>,
+            -    back: <path d="m14.7 5-7 7 7 7"/>,
+                 search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.3 15.3 5 5"/></>,
+                 write: <><path d="M11 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m12 12 8-8a2.1 2.1 0 0 0-3-3l-8 8-.8 3.8z"/></>,
+                 send: <><path d="m3.2 3.7 17.5 8.3-17.5 8.3 2.6-8.3z"/><path d="M5.8 12H20"/></>,
+            @@ -162,13 +171,15 @@ function Icon({ name, size = 22, stroke = 1.9 }: { name: IconName; size?: number
+                 edit: <><path d="M11 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m12 12 8-8a2.1 2.1 0 0 0-3-3l-8 8-.8 3.8z"/></>,
+                 copy: <><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></>,
+                 trash: <><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13"/><path d="M10 11v6m4-6v6"/></>,
+            -    close: <path d="M5 5 19 19M19 5 5 19"/>,
+                 check: <path d="m4 12 5.5 5.5L20 6"/>,
+                 moon: <path d="M20.4 15.8A8.7 8.7 0 0 1 8.2 3.6 8.7 8.7 0 1 0 20.4 15.8Z"/>,
+                 sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></>,
+                 logout: <><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M13 8l4 4-4 4m4-4H9"/></>,
+                 shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 11 2 2 4-4"/></>,
+                 info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></>,
+            +    bell: <><path d="M18 9a6 6 0 0 0-12 0c0 5-1.6 6.6-2.5 8h17C19.6 15.6 18 14 18 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></>,
+            +    database: <><ellipse cx="12" cy="5.6" rx="8" ry="3.1"/><path d="M4 5.6v12.8c0 1.7 3.6 3.1 8 3.1s8-1.4 8-3.1V5.6M4 12c0 1.7 3.6 3.1 8 3.1s8-1.4 8-3.1"/></>,
+            +    archive: <><rect x="3" y="4" width="18" height="4.5" rx="1"/><path d="M5 8.5v10a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-10M10 12.5h4"/></>,
+                 chevron: <path d="m9 5 7 7-7 7"/>,
+                 arrow: <path d="m5 12 14 0m-6-6 6 6-6 6"/>,
+                 camera: <><path d="M3.6 7h3.1l1.7-2.5h7.2L17.3 7h3.1c.85 0 1.5.65 1.5 1.5v10.4c0 .9-.65 1.6-1.5 1.6H3.6c-.85 0-1.5-.7-1.5-1.6V8.5c0-.85.65-1.5 1.5-1.5Z"/><circle cx="12" cy="13.4" r="3.65"/></>,
+            @@ -473,7 +484,7 @@ function PendingAttachment({file,onRemove}:{file:File;onRemove:()=>void}){
+               return <div className="connect-album-preview">
+                 {url?(file.type.startsWith('image/')?<img src={url} alt={file.name}/>:<video src={url} muted playsInline preload="metadata"/>):<span className="connect-file-placeholder">📎</span>}
+                 <span className="connect-album-filename" title={file.name}>{file.name}</span>
+            -    <button type="button" onClick={onRemove} aria-label={`Убрать ${file.name}`}>×</button>
+            +    <button type="button" onClick={onRemove} aria-label={`Убрать ${file.name}`}><ConnectInterfaceIcon name="close" size={15}/></button>
+               </div>;
+             }
+             
+            @@ -794,11 +805,7 @@ function useVisibleVideo(ref:{current:HTMLVideoElement|null},src:string,userPaus
+             
+             // Connect inline autoplay video and separate audio controls v1
+             function ConnectSoundGlyph({muted}:{muted:boolean}) {
+            -  return <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none"
+            -      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            -    <path d="M4 9h4l4-3v12l-4-3H4z"/>
+            -    {muted ? <path d="m16 9 5 6m0-6-5 6"/> : <><path d="M16 9c1.5 1.1 1.5 4.9 0 6"/><path d="M19 6c3.5 3 3.5 9 0 12"/></>}
+            -  </svg>;
+            +  return <ConnectInterfaceIcon name={muted ? 'sound-off' : 'sound'} size={19}/>;
+             }
+             
+             function ConnectInlineAutoplayVideo({src,path,onOpen}:{src:string;path:string;onOpen:()=>void}) {
+            @@ -909,7 +916,7 @@ function VideoNoteBubble({src,name,path,sentAt,mine,delivered,read}:{src:string;
+                     {duration>0&&<span className="connect-v4-note-length">{Math.floor(duration/60)}:{String(Math.floor(duration%60)).padStart(2,'0')}</span>}
+                   </div>
+                   {expanded&&<button type="button" className="connect-v4-note-close connect-v5-note-close" aria-label="Свернуть видеокружок" onClick={closeNote}>
+            -        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+            +        <ConnectInterfaceIcon name="close" size={17}/>
+                   </button>}
+                   <button type="button" className="connect-v4-note-sound connect-v5-note-sound" aria-label={muted?'Включить звук видеокружка':'Выключить звук видеокружка'}
+                     title={muted?'Включить звук':'Выключить звук'} onClick={event=>{
+            @@ -1005,7 +1012,7 @@ function VideoNoteRecorder({onClose,onSend,onRecordingChange}:{onClose:()=>void;
+               function cancel(){onRecordingChange(false);onClose()}
+               return <div className="connect-vnote-backdrop" role="dialog" aria-modal="true" aria-label="Запись видеокружка">
+                 <div className="connect-vnote-panel">
+            -      <div className="connect-vnote-header"><strong>Видеокружок</strong><button type="button" onClick={cancel} aria-label="Закрыть">✕</button></div>
+            +      <div className="connect-vnote-header"><strong>Видеокружок</strong><button type="button" onClick={cancel} aria-label="Закрыть"><ConnectInterfaceIcon name="close" size={17}/></button></div>
+                   <div className={'connect-vnote-preview'+(phase==='recording'?' is-recording':'')}>
+                     <video ref={live} autoPlay muted playsInline style={{display:preview?'none':undefined}}/>
+                     {preview&&<video src={preview} controls playsInline preload="auto"/>}
+            @@ -1264,6 +1271,10 @@ export default function Home() {
+               },[]);
+             
+               const shellRef = useRef<HTMLDivElement | null>(null);
+            +  const bindPwaDockDrag = useCallback((dock: HTMLElement | null) => {
+            +    if (!dock || !globalThis.CSS?.supports('selector(:has(*))')) return;
+            +    return enablePwaDockDrag(dock);
+            +  }, []);
+               const scrollRef = useRef<HTMLDivElement | null>(null);
+               type ViewportAnchor = {chatId:string;items:{id:string;top:number}[];bottom:boolean};
+               const viewportAnchor = useRef<ViewportAnchor | null>(null);
+            @@ -3506,7 +3517,7 @@ export default function Home() {
+             
+               const keyboardOpen = frame ? window.innerHeight - frame.height - frame.top > 130 : false;
+               const screenStyle: CSSProperties | undefined = frame ? { height: `${frame.height}px`, top: `${frame.top}px`, paddingBottom: keyboardOpen ? '0px' : undefined } : undefined;
+            -  return <div className={'connect-app ' + theme + (keyboardOpen ? ' keyboard-open' : '')} data-visual-scene={visualScene} ref={shellRef} style={{...screenStyle, '--accent':accent,'--accent2':accent} as CSSProperties}>
+            +  return <div className={'connect-app ' + theme + (keyboardOpen ? ' keyboard-open' : '')} data-visual-scene={visualScene} data-connect-pwa-list-parity={isNativeMediaRuntime() ? 'true' : undefined} ref={shellRef} style={{...screenStyle, '--accent':accent,'--accent2':accent} as CSSProperties}>
+                 {splashVisible && <ConnectSplashScreen ready={!loading && (!user || directoryReady)} onComplete={finishSplash}/>}
+                 {user && authGate==='verified' && connectionStatus!=='online' && <div role="status" aria-live="polite"
+                   style={{position:'fixed',zIndex:1500,top:'calc(env(safe-area-inset-top, 0px) + 10px)',left:'50%',transform:'translateX(-50%)',
+            @@ -3657,7 +3668,7 @@ export default function Home() {
+                       </div>
+                         : <><div className="main-view">
+                           {tab === 'chats' && <>
+            -                <header className="home-header"><div className="home-brand"><img src="/icon-192.png" alt=""/><h1>Connect</h1></div><button type="button" className="icon-btn new-chat" aria-label="Начать новый чат" onClick={() => switchTab('contacts')}><Icon name="write" size={24}/></button></header>
+            +                <header className="home-header"><div className="home-brand"><img src="/icon-192.png" alt=""/><h1>Connect</h1></div></header>
+                             <div className="section-heading"><h2>Чаты</h2>{unreadTotal > 0 && <span className="heading-count">{unreadTotal > 99 ? '99+' : unreadTotal}</span>}</div>
+                             <div className="search-field"><Icon name="search" size={19}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск по чатам" aria-label="Поиск по чатам"/></div>
+                             <div className="scroll-content chat-rows">
+            @@ -3685,7 +3696,7 @@ export default function Home() {
+                               {settingsPage==='home' && <>
+                                 <button type="button" className="settings-profile" onClick={()=>showProfile(user.id)}><Avatar size="lg" name={ownProfile?.display_name||'Мой профиль'} id={user.id} url={avatarUrls[user.id]}/><div><strong>{ownProfile?.display_name||'Мой профиль'}</strong><span>{ownProfile?.bio||user.email}</span></div><Icon name="chevron" size={19}/></button>
+                                 <div className="settings-group settings-menu">
+            -                      {([{id:'appearance',icon:'sun',title:'Оформление',subtitle:'Тема, цвет и фон чатов'},{id:'stickers',icon:'message',title:'Стикеры',subtitle:'Наборы и избранное'},...(admin?[{id:'members' as SettingsPage,icon:'contacts' as IconName,title:'Управление участниками',subtitle:'Приглашения в Connect'},{id:'usage' as SettingsPage,icon:'file' as IconName,title:'Хранилище и трафик',subtitle:'Статистика Supabase'}]:[]),{id:'notifications',icon:'info',title:'Уведомления',subtitle:'Звуки и push-уведомления'},{id:'data',icon:'file',title:'Данные и хранилище',subtitle:'Экспорт и очистка'},{id:'privacy',icon:'shield',title:'Приватность',subtitle:'Безопасность переписок'},{id:'about',icon:'info',title:'О приложении',subtitle:'Версия и разработчики'}] as {id:SettingsPage;icon:IconName;title:string;subtitle:string}[]).map((item,i,items)=><div key={item.id} className={settingsMenuSegmentClasses(items,i)}>{i>0&&<div className="setting-divider"/>}<button type="button" className="settings-menu-row" onClick={()=>setSettingsPage(item.id)}><span className="setting-icon"><Icon name={item.icon} size={19}/></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><Icon name="chevron" size={19}/></button></div>)}
+            +                      {([{id:'appearance',icon:'sun',title:'Оформление',subtitle:'Тема, цвет и фон чатов'},{id:'stickers',icon:'message',title:'Стикеры',subtitle:'Наборы и избранное'},...(admin?[{id:'members' as SettingsPage,icon:'contacts' as IconName,title:'Управление участниками',subtitle:'Приглашения в Connect'},{id:'usage' as SettingsPage,icon:'file' as IconName,title:'Хранилище и трафик',subtitle:'Статистика Supabase'}]:[]),{id:'notifications',icon:'info',title:'Уведомления',subtitle:'Звуки и push-уведомления'},{id:'data',icon:'file',title:'Данные и хранилище',subtitle:'Экспорт и очистка'},{id:'privacy',icon:'shield',title:'Приватность',subtitle:'Безопасность переписок'},{id:'about',icon:'info',title:'О приложении',subtitle:'Версия и разработчики'}] as {id:SettingsPage;icon:IconName;title:string;subtitle:string}[]).map((item,i,items)=><div key={item.id} className={settingsMenuSegmentClasses(items,i)}>{i>0&&<div className="setting-divider"/>}<button type="button" className="settings-menu-row" onClick={()=>setSettingsPage(item.id)}><span className="setting-icon"><Icon name={SETTINGS_ICON_OVERRIDES[item.id] ?? item.icon} size={19}/></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><Icon name="chevron" size={19}/></button></div>)}
+                                 </div><button type="button" className="logout-button" onClick={()=>void logout()}><Icon name="logout" size={20}/> Выйти из аккаунта</button>
+                               </>}
+                               {settingsPage==='appearance' && <>
+            @@ -3762,7 +3773,7 @@ export default function Home() {
+                               {settingsPage==='about' && <ConnectOtaSettings/>}
+                             </div>
+                           </>}
+            -            </div><nav className="bottom-nav" aria-label="Основная навигация">
+            +            </div><nav ref={bindPwaDockDrag} className="bottom-nav" aria-label="Основная навигация">
+                           {([{ id: 'chats' as const, label: 'Чаты', icon: 'chats' as const }, { id: 'contacts' as const, label: 'Контакты', icon: 'contacts' as const }, { id: 'settings' as const, label: 'Настройки', icon: 'settings' as const }]).map(item => <button type="button" key={item.id} className={'nav-tab' + (tab === item.id ? ' selected' : '')} onClick={() => switchTab(item.id)}><span className="nav-symbol"><Icon name={item.icon} size={24}/>{item.id === 'chats' && unreadTotal > 0 && <em className="connect-nav-count" aria-hidden="true">{unreadTotal > 99 ? '99+' : unreadTotal}</em>}</span><small>{item.label}</small></button>)}
+                         </nav></>}
+                 {authGate==='verified' && user && crop && <AvatarCropper url={crop.url} saving={busy} onCancel={closeCrop} onSave={blob=>void uploadAvatar(new File([blob],'avatar.jpg',{type:'image/jpeg'}))}/>}
+            diff --git a/native/web/components/ConnectAudioCalls.tsx b/native/web/components/ConnectAudioCalls.tsx
+            index 1435d5cdd344fca8ebfad539dffd8e3c19d7d948..f29f5955b43c1c9c7ad773dd49977a5b34820b31 100644
+            --- a/native/web/components/ConnectAudioCalls.tsx
+            +++ b/native/web/components/ConnectAudioCalls.tsx
+            @@ -3,6 +3,7 @@
+             import { useEffect, useRef, useState } from 'react';
+             import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+             import ConnectCallAvatar, { loadCallAvatarUrls } from './ConnectCallAvatar';
+            +import ConnectInterfaceIcon from './ConnectInterfaceIcon';
+             import { traceCall } from '../lib/call-diagnostics';
+             import {callOutputSupported,listedCallOutputs,chooseCallOutput,type ConnectCallOutput} from '../lib/connect-call-output'; // CONNECT_PWA_CALL_OUTPUT_UI_20261114
+             
+            @@ -73,13 +74,13 @@ function holdIosCallScreenAwake(): () => void {
+             }
+             
+             function Glyph({ name }: { name: 'call' | 'end' | 'mic' | 'muted' | 'speaker' }) {
+            +  if (name === 'speaker') return <ConnectInterfaceIcon name="sound" size={25}/>;
+               const common = { fill: 'none', stroke: 'currentColor', strokeWidth: name === 'call' ? 2.0 : 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+               const paths = {
+                 call: <path d="M6.3 3.2c-.65-.6-1.4-.6-2.05-.05L2.9 4.45c-.9.85-.85 2.05-.45 3.3 2.3 6.3 6.9 10.9 13.2 13.2 1.25.4 2.45.45 3.3-.45l1.3-1.35c.55-.65.55-1.4-.05-2.05l-3.65-2.9a1.8 1.8 0 0 0-2.2.15l-1.35 1.35A15 15 0 0 1 8.3 11l1.35-1.35a1.8 1.8 0 0 0 .15-2.2Z"/>,
+                 end: <><path d="M3.5 12c4.4-4.3 12.6-4.3 17 0"/><path d="M5.4 10.4 3 14.2m15.6-3.8 2.4 3.8"/></>,
+                 mic: <><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></>,
+                 muted: <><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8M3 3l18 18"/></>,
+            -    speaker: <><path d="M4 9v6h4l5 4V5L8 9zM17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></>,
+               };
+               return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>{paths[name]}</svg>;
+             }
+            diff --git a/native/web/components/ConnectGalleryViewer.tsx b/native/web/components/ConnectGalleryViewer.tsx
+            index cca27d974034178aaea6c130e88e72a5ef65e432..99c73975a8c04139d8427138976306be994a1796 100644
+            --- a/native/web/components/ConnectGalleryViewer.tsx
+            +++ b/native/web/components/ConnectGalleryViewer.tsx
+            @@ -2,6 +2,7 @@
+             
+             import {useEffect, useRef, useState} from 'react';
+             import {createPortal} from 'react-dom';
+            +import ConnectInterfaceIcon from './ConnectInterfaceIcon';
+             
+             export type ConnectGalleryItem = {
+               path:string;
+            @@ -25,9 +26,9 @@ type Props = {
+             };
+             type IconName = 'close'|'download'|'more'|'copy'|'share'|'jump'|'forward'|'avatar';
+             function GalleryIcon({name}:{name:IconName}) {
+            +  if (name === 'close') return <ConnectInterfaceIcon name="close" size={25}/>;
+               const common={fill:'none',stroke:'currentColor',strokeWidth:1.85,strokeLinecap:'round' as const,strokeLinejoin:'round' as const};
+            -  const path:Record<IconName,React.ReactNode>={
+            -    close:<path d="M5 5 19 19M19 5 5 19"/>,
+            +  const path:Record<Exclude<IconName,'close'>,React.ReactNode>={
+                 download:<><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></>,
+                 more:<><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></>,
+                 copy:<><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></>,
+            diff --git a/native/web/components/ConnectInterfaceIcon.tsx b/native/web/components/ConnectInterfaceIcon.tsx
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..a34b87cec1c2de524b13b025841b8aedddba79b9
+            --- /dev/null
+            +++ b/native/web/components/ConnectInterfaceIcon.tsx
+            @@ -0,0 +1,14 @@
+            +type IconName = 'back' | 'close' | 'sound' | 'sound-off';
+            +
+            +export default function ConnectInterfaceIcon({ name, size = 22 }: { name: IconName; size?: number }) {
+            +  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            +    strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"
+            +    data-connect-interface-icon={name} style={{verticalAlign:'middle'}}>
+            +    {name === 'back' ? <path d="m14.7 5-7 7 7 7"/> :
+            +      name === 'close' ? <path d="M5 5 19 19M19 5 5 19"/> :
+            +      <>
+            +        <path d="M4 9h4l5-4v14l-5-4H4z"/>
+            +        {name === 'sound-off' ? <path d="m17 9 5 6m0-6-5 6"/> : <path d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/>}
+            +      </>}
+            +  </svg>;
+            +}
+            diff --git a/native/web/components/ConnectMusicSystem.tsx b/native/web/components/ConnectMusicSystem.tsx
+            index ac9165a54e36cf87f5ea4e52e32625c817b2d983..b7fd08ec7cb61125ef222ff85a2ab5d36eab163f 100644
+            --- a/native/web/components/ConnectMusicSystem.tsx
+            +++ b/native/web/components/ConnectMusicSystem.tsx
+            @@ -3,6 +3,7 @@ import {isCachedMediaUrl,signedMediaUrlValid} from '../lib/media-cache';
+             
+             import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+             import { createPortal } from 'react-dom';
+            +import ConnectInterfaceIcon from './ConnectInterfaceIcon';
+             import type { SupabaseClient } from '@supabase/supabase-js';
+             import {resolveCachedProfileFile,mediaCacheOwner,mediaPlaybackUrl} from '../lib/media-cache';
+             
+            @@ -42,6 +43,7 @@ function readLast(viewer=mediaCacheOwner()): Persisted | null {
+               } catch { return null; }
+             }
+             function icon(name: 'shuffle'|'previous'|'play'|'pause'|'next'|'repeat'|'volume'|'mute'|'close'|'more'|'music', size = 21) {
+            +  if (name === 'volume' || name === 'mute' || name === 'close') return <ConnectInterfaceIcon name={name === 'volume' ? 'sound' : name === 'mute' ? 'sound-off' : 'close'} size={size}/>;
+               const paths: Record<typeof name, ReactNode> = {
+                 shuffle:<><path d="m16 3 5 0v5M4 20l7-7M14 10l7-7M4 4l6 6m4 4 7 7m-5 0h5v-5"/></>,
+                 previous:<><path d="M5 5v14"/><path d="m19 5-13 7 13 7z" fill="currentColor" stroke="none"/></>,
+            @@ -49,9 +51,6 @@ function icon(name: 'shuffle'|'previous'|'play'|'pause'|'next'|'repeat'|'volume'
+                 pause:<><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></>,
+                 next:<><path d="M19 5v14"/><path d="M5 5 18 12 5 19z" fill="currentColor" stroke="none"/></>,
+                 repeat:<><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></>,
+            -    volume:<><path d="M4 9h4l5-4v14l-5-4H4zM17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></>,
+            -    mute:<><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6m0-6-5 6"/></>,
+            -    close:<path d="M5 5l14 14M19 5 5 19"/>,
+                 more:<><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></>,
+                 music:<><path d="M8 18V5l11-2v13M8 18c0 3-6 4-6 1s6-4 6-1ZM19 16c0 3-6 4-6 1s6-4 6-1Z"/></>,
+               };
+            diff --git a/native/web/components/ConnectProfileMedia.tsx b/native/web/components/ConnectProfileMedia.tsx
+            index 630a30b3a8ca66c1d769bd1a5c02b67e146ee515..f3c7af3ed1d1a01e53d159014a4d4a5b3fe1d3dc 100644
+            --- a/native/web/components/ConnectProfileMedia.tsx
+            +++ b/native/web/components/ConnectProfileMedia.tsx
+            @@ -10,6 +10,7 @@ import {resolveCachedProfileFile,retireCachedProfileFile,purgeCachedProfileFile,
+             import {readNativeCatalog} from '../lib/native-catalog';
+             import { ConnectMusicLibrary } from './ConnectMusicSystem';
+             import ConnectGalleryViewer from './ConnectGalleryViewer';
+            +import ConnectInterfaceIcon from './ConnectInterfaceIcon';
+             
+             export type ProfileMediaKind = 'photos' | 'videos' | 'music';
+             
+            @@ -254,7 +255,7 @@ export default function ConnectProfileMedia({ client, userId, viewerId, kind, on
+               }
+             
+               return <>
+            -    <header className="profile-top"><button type="button" className="icon-btn" onClick={onBack} aria-label="Вернуться в мой профиль"><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>‹</span></button><strong>{heading}</strong></header>
+            +    <header className="profile-top"><button type="button" className="icon-btn" onClick={onBack} aria-label="Вернуться в мой профиль"><ConnectInterfaceIcon name="back" size={25}/></button><strong>{heading}</strong></header>
+                 <div className="connect-profile-media-page">
+                   <div className="connect-profile-media-toolbar">
+                     <div><strong>{heading}</strong><small>{isOwner ? 'Медиатека профиля' : 'Медиа пользователя'} · {items.length} файлов</small></div>
+            diff --git a/native/web/components/ConnectSonicRunner.tsx b/native/web/components/ConnectSonicRunner.tsx
+            index 4d61b348bef174fedc23dc9ffd7ecd8f609a78fe..72a351c66213837291e7583eee48d72027e4dd0f 100644
+            --- a/native/web/components/ConnectSonicRunner.tsx
+            +++ b/native/web/components/ConnectSonicRunner.tsx
+            @@ -514,7 +514,7 @@ export default function ConnectSonicRunner() {
+                     margin: 14px 0 0 !important;
+                     padding: 0 14px !important;
+                     border: 1px solid var(--glass-stroke) !important;
+            -        border-radius: 22px !important;
+            +        border-radius: var(--connect-pwa-pill-radius,22px) !important;
+                     overflow: hidden;
+                     background: linear-gradient(130deg,
+                       color-mix(in srgb, var(--wave-secondary) 6%, rgba(107,141,183,.16)),
+            diff --git a/native/web/components/InvitationCodes.tsx b/native/web/components/InvitationCodes.tsx
+            index 0e341b3ecf81e616706271407a50a8f21f99bca1..a3a2fee0108b10ad0c4f4a159d921db2c4f2c4a5 100644
+            --- a/native/web/components/InvitationCodes.tsx
+            +++ b/native/web/components/InvitationCodes.tsx
+            @@ -1,6 +1,7 @@
+             'use client';
+             
+             import { useEffect, useState } from 'react';
+            +import ConnectInterfaceIcon from './ConnectInterfaceIcon';
+             import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+             
+             type Invite = { id:string;email:string;created_at:string;expires_at:string;redeemed_at:string|null;revoked_at:string|null;invite_type:'normal'|'hidden' };
+            @@ -9,9 +10,9 @@ const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||'';
+             let auth:SupabaseClient|null=null;
+             function client(){if(!auth&&url&&key)auth=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{fetch:(input,init)=>{const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;const proxied=typeof window!=='undefined'&&window.location.hostname==='connect-chat.duckdns.org'&&raw.startsWith(url+'/')?'/supabase'+raw.slice(url.length):raw;return fetch(proxied,init)}}});return auth;}
+             const panel:React.CSSProperties={position:'fixed',inset:0,zIndex:99999,background:'rgba(0,0,0,.8)',display:'flex',alignItems:'center',justifyContent:'center',padding:16};
+            -const card:React.CSSProperties={width:'100%',maxWidth:420,maxHeight:'85vh',overflowY:'auto',background:'#171c27',color:'#fff',borderRadius:18,padding:22,boxShadow:'0 12px 60px #0009'};
+            -const field:React.CSSProperties={display:'block',width:'100%',padding:13,borderRadius:10,background:'#262d3a',color:'#fff',border:'1px solid #454b59',fontSize:16,boxSizing:'border-box',margin:'12px 0'};
+            -const btn:React.CSSProperties={padding:'11px 15px',borderRadius:10,background:'#526bfa',border:0,color:'#fff',fontWeight:600,cursor:'pointer'};
+            +const card:React.CSSProperties={width:'100%',maxWidth:420,maxHeight:'85vh',overflowY:'auto',background:'#171c27',color:'#fff',borderRadius:'var(--connect-invite-frame-radius,18px)',padding:22,boxShadow:'var(--connect-invite-shadow,0 12px 60px #0009)'};
+            +const field:React.CSSProperties={display:'block',width:'100%',padding:13,borderRadius:'var(--connect-invite-control-radius,10px)',background:'#262d3a',color:'#fff',border:'1px solid #454b59',fontSize:16,boxSizing:'border-box',margin:'12px 0'};
+            +const btn:React.CSSProperties={padding:'11px 15px',borderRadius:'var(--connect-invite-control-radius,10px)',background:'#526bfa',border:0,color:'#fff',fontWeight:600,cursor:'pointer'};
+             export default function InvitationCodes(){
+              const [signed,setSigned]=useState(false),[admin,setAdmin]=useState(false),[open,setOpen]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[code,setCode]=useState(''),[issued,setIssued]=useState(''),[invites,setInvites]=useState<Invite[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[mode,setMode]=useState<'normal'|'hidden'>('normal');
+              useEffect(()=>{const openInvites=()=>{if(!admin)return;setMode('normal');setIssued('');setOpen(true);setError('');void load()};window.addEventListener('connect:open-invitations',openInvites);return()=>window.removeEventListener('connect:open-invitations',openInvites)},[admin]);
+            @@ -26,7 +27,7 @@ export default function InvitationCodes(){
+              return <>
+             
+             
+            - {open&&<div style={panel}><div style={card} role="dialog" aria-modal="true" aria-label="Приглашения Connect"><button onClick={()=>setOpen(false)} style={{float:'right',...btn,background:'#343b4b'}}>Закрыть ×</button>
+            + {open&&<div style={panel}><div style={card} role="dialog" className={signed?'connect-settings-invite':undefined} aria-modal="true" aria-label="Приглашения Connect"><button onClick={()=>setOpen(false)} style={{float:'right',...btn,background:'#343b4b',display:'inline-flex',alignItems:'center',gap:6}}>Закрыть <ConnectInterfaceIcon name="close" size={15}/></button>
+              <h2 style={{margin:'5px 0 20px'}}>{signed?(mode==='hidden'?'Коды для скрытых':'Приглашения'):'Регистрация по коду'}</h2>
+              {signed?<><p>{mode==='hidden'?'Этот код создаст скрытого участника. В его контактах будет только администратор.':'Создайте одноразовый код на 24 часа для email пользователя.'}</p><input style={field} type="email" placeholder="Email нового пользователя" value={email} onChange={e=>setEmail(e.target.value)}/><button style={btn} disabled={busy||!email.includes('@')} onClick={()=>void create()}>Создать код</button>{issued&&<><p>Код для передачи пользователю:</p><input style={field} readOnly value={issued}/><button style={btn} onClick={()=>void navigator.clipboard.writeText(issued)}>Скопировать</button> <button style={btn} onClick={()=>void(navigator.share?navigator.share({text:`Приглашение в Connect: ${issued}`}).catch(()=>{}):navigator.clipboard.writeText(issued))}>Поделиться</button></>}
+              <h3>Последние приглашения</h3>{invites.filter(x=>(x.invite_type||'normal')===mode).map(x=><div key={x.id} style={{padding:'10px 0',borderTop:'1px solid #343b4b',fontSize:13}}><div>{x.email}</div><div style={{opacity:.7}}>{x.redeemed_at?'Использован':x.revoked_at?'Отозван':new Date(x.expires_at)<new Date()?'Истёк':'Активен'} · до {new Date(x.expires_at).toLocaleString('ru-RU')}</div>{!x.redeemed_at&&!x.revoked_at&&new Date(x.expires_at)>new Date()&&<button style={{...btn,background:'#663b48',marginTop:5}} disabled={busy} onClick={()=>void revoke(x.id)}>Отозвать</button>}</div>)}</>:
+            diff --git a/native/web/lib/pwa-dock-drag.ts b/native/web/lib/pwa-dock-drag.ts
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..f39e3d7ac0f0da339079a98d3c47610a24e6fcfb
+            --- /dev/null
+            +++ b/native/web/lib/pwa-dock-drag.ts
+            @@ -0,0 +1,142 @@
+            +type DockTab = {button: HTMLButtonElement; center: number};
+            +type DockPointer = {
+            +  id: number;
+            +  startX: number;
+            +  startY: number;
+            +  lensCenter: number;
+            +  baseCenter: number;
+            +  canDrag: boolean;
+            +  phase: 'pending' | 'drag' | 'ignore';
+            +  tabs: DockTab[];
+            +  selected: HTMLButtonElement;
+            +};
+            +
+            +const dragAttribute = 'data-connect-dock-dragging';
+            +const dragPosition = '--connect-dock-drag-x';
+            +const intentDistance = 9;
+            +const yTolerance = 10;
+            +
+            +/** Move the glass only. Navigation still goes through the dock's normal buttons. */
+            +export function enablePwaDockDrag(dock: HTMLElement) {
+            +  if (typeof PointerEvent === 'undefined') return;
+            +  let pointer: DockPointer | null = null;
+            +  let suppressClick = false;
+            +  let settleFrame = 0;
+            +  dock.setAttribute('data-connect-dock-drag', '');
+            +
+            +  const resetGlass = () => {
+            +    if (settleFrame) cancelAnimationFrame(settleFrame);
+            +    settleFrame = 0;
+            +    dock.removeAttribute(dragAttribute);
+            +    dock.style.removeProperty(dragPosition);
+            +  };
+            +
+            +  function onDown(event: PointerEvent) {
+            +    if (!event.isPrimary) {
+            +      if (pointer) finish(pointer.id, false);
+            +      suppressClick = true;
+            +      return;
+            +    }
+            +    if (event.button !== 0 || pointer) return;
+            +    resetGlass();
+            +    suppressClick = false;
+            +    const selected = dock.querySelector<HTMLButtonElement>(':scope > .connect-calls-tab.selected')
+            +      ?? dock.querySelector<HTMLButtonElement>(':scope > .nav-tab.selected');
+            +    if (!selected) return;
+            +
+            +    const glass = getComputedStyle(dock, '::before');
+            +    const box = dock.getBoundingClientRect();
+            +    const width = parseFloat(glass.width);
+            +    if (glass.content === 'none' || !(width > 0) || box.width === 0) return;
+            +    const baseCenter = box.left + dock.clientLeft + parseFloat(glass.left) + width / 2;
+            +    const lensCenter = baseCenter + new DOMMatrixReadOnly(glass.transform === 'none' ? undefined : glass.transform).m41;
+            +    const scale = parseFloat(glass.scale) || 1;
+            +    const lensTop = box.top + dock.clientTop + parseFloat(glass.top);
+            +    const lensBottom = box.top + dock.clientTop + dock.clientHeight - parseFloat(glass.bottom);
+            +    const canDrag = Math.abs(event.clientX - lensCenter) <= width * scale / 2 &&
+            +      event.clientY >= lensTop && event.clientY <= lensBottom;
+            +    const tabs = Array.from(dock.querySelectorAll<HTMLButtonElement>(':scope > button.nav-tab:not(:disabled)'))
+            +      .map(button => {
+            +        const rect = button.getBoundingClientRect();
+            +        return {button, center: (rect.left + rect.right) / 2};
+            +      }).sort((a,b) => a.center - b.center);
+            +    if (tabs.length < 2) return;
+            +    pointer = {
+            +      id: event.pointerId, startX: event.clientX, startY: event.clientY,
+            +      baseCenter, lensCenter, canDrag, phase: 'pending', tabs, selected,
+            +    };
+            +  }
+            +
+            +  function shiftedCenter(state: DockPointer, x: number) {
+            +    return Math.max(state.tabs[0].center, Math.min(state.tabs[state.tabs.length-1].center,
+            +      state.lensCenter + x - state.startX));
+            +  }
+            +
+            +  function onMove(event: PointerEvent) {
+            +    const state = pointer;
+            +    if (!state || state.id !== event.pointerId || state.phase === 'ignore') return;
+            +    if (state.phase === 'pending') {
+            +      const dx = Math.abs(event.clientX - state.startX);
+            +      const dy = Math.abs(event.clientY - state.startY);
+            +      if (Math.max(dx,dy) < intentDistance) return;
+            +      if (!state.canDrag || dx < dy * 1.25) { state.phase = 'ignore'; return; }
+            +      state.phase = 'drag';
+            +      dock.setPointerCapture(event.pointerId);
+            +      dock.setAttribute(dragAttribute, '');
+            +    }
+            +    dock.style.setProperty(dragPosition, `${shiftedCenter(state,event.clientX) - state.baseCenter}px`);
+            +  }
+            +
+            +  function finish(id: number, commit: boolean, event?: PointerEvent) {
+            +    const state = pointer;
+            +    if (!state || id !== state.id) return;
+            +    pointer = null;
+            +    if (state.phase === 'pending') return;
+            +    suppressClick = true;
+            +    if (state.phase !== 'drag') return;
+            +    if (commit && event) {
+            +      const box = dock.getBoundingClientRect();
+            +      if (event.clientY >= box.top - yTolerance && event.clientY <= box.bottom + yTolerance) {
+            +        const center = shiftedCenter(state,event.clientX);
+            +        const target = state.tabs.reduce((nearest, tab) =>
+            +          Math.abs(tab.center-center) < Math.abs(nearest.center-center) ? tab : nearest).button;
+            +        if (target !== state.selected && dock.contains(target)) target.click();
+            +      }
+            +    }
+            +    // Let the normal tab click commit the next selected class before the glass settles.
+            +    settleFrame = requestAnimationFrame(resetGlass);
+            +  }
+            +
+            +  const onUp = (event: PointerEvent) => finish(event.pointerId, true, event);
+            +  const onCancel = (event: PointerEvent) => finish(event.pointerId, false);
+            +  // The initiating button loses implicit touch capture when the dock takes over.
+            +  const onLostCapture = (event: PointerEvent) => {
+            +    if (event.target === dock) onCancel(event);
+            +  };
+            +  function onClick(event: MouseEvent) {
+            +    if (!suppressClick || !event.isTrusted ||
+            +        (event.detail === 0 && !('pointerType' in event && event.pointerType))) return;
+            +    event.preventDefault();
+            +    event.stopImmediatePropagation();
+            +    suppressClick = false;
+            +  }
+            +
+            +  dock.addEventListener('pointerdown',onDown);
+            +  dock.addEventListener('pointermove',onMove);
+            +  window.addEventListener('pointerup',onUp);
+            +  window.addEventListener('pointercancel',onCancel);
+            +  dock.addEventListener('lostpointercapture',onLostCapture);
+            +  dock.addEventListener('click',onClick,true);
+            +  return () => {
+            +    if (pointer && dock.hasPointerCapture(pointer.id)) dock.releasePointerCapture(pointer.id);
+            +    pointer = null;
+            +    resetGlass();
+            +    dock.removeAttribute('data-connect-dock-drag');
+            +    dock.removeEventListener('pointerdown',onDown);
+            +    dock.removeEventListener('pointermove',onMove);
+            +    window.removeEventListener('pointerup',onUp);
+            +    window.removeEventListener('pointercancel',onCancel);
+            +    dock.removeEventListener('lostpointercapture',onLostCapture);
+            +    dock.removeEventListener('click',onClick,true);
+            +  };
+            +}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          patch="$RUNNER_TEMP/connect-android-liquid-glass-ota.patch"
+          printf '%s' "$CONNECT_RUNNER_PATCH" > "$patch"
+          echo "121fd6cf7b539fd76da6413dfb95b6978871d611654bdcd5f0b252f583e9a296  $patch" | sha256sum --check
+          sha256sum --check <<'EXPECTED_BASE'
+          d9142b9b48b164f6a8b06e1f8955c19f192e24c00cc3203b9d5cbd56773a08e6  native/PARITY_SOURCE_LOCK.json
+          b09d0794ecfa25ae705566174d9545af9ef26509d86c1e6a12a1a0a1b2f394c8  native/web/app/call-journal-editor.css
+          23586e1d35fb3928a2be024ca849c71cdfeb51cbf05cdef315d6b022cdf213ac  native/web/app/connect-icons.css
+          29c312acbcda32fdd4fff3eba85ac68383f5ae9c4fc450332896a6f09f5845cc  native/web/app/globals.css
+          9c09c1f49fcbcd4bc66735da0fa4cbd289d58914fe33459017e920b7ead31871  native/web/app/liquid-glass.css
+          ed42f666b8d95651880d242b708948a128ac1fb98a76372e2ccf6ae68190796f  native/web/app/page.tsx
+          8424af1ec46ccbf6b6a928d6929bb98acad7b9e32c3942c3d0cd5c4f9255d015  native/web/components/ConnectAudioCalls.tsx
+          88e590923beeea881ee928b5333eb3208a3a6bb859a69913ef15942594ae7e1d  native/web/components/ConnectGalleryViewer.tsx
+          562614f44150f0e97203809a6bd28588f59492de95daf86135fa976ec832055d  native/web/components/ConnectMusicSystem.tsx
+          1036c5339edb27dcb1430424613ef2d939974365b58a909ae3853b14b1610082  native/web/components/ConnectProfileMedia.tsx
+          f37d1d65986609074f9e2f27c6e900d5fa45f1a8b0f18b41a397a18dc523a9b4  native/web/components/ConnectSonicRunner.tsx
+          7232a34ec2ffe5d787309f6471a765f689b0b04c2f07a6cbd7132ce99d458e0d  native/web/components/InvitationCodes.tsx
+          EXPECTED_BASE
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          sha256sum --check <<'EXPECTED_RESULT'
+          9302ad147a25bd5ba8acd947390b35d853304496cc51d083a9480ed0dfdb820f  native/PARITY_SOURCE_LOCK.json
+          ec9bcca8ffc46fcbf9e1dbfc71be49e62ec60b579584691ef4a9e30a6b2ef4ac  native/tests/android-liquid-dock-ota.test.cjs
+          36dc29fdb4aa25a1fd90b76c089e4a4c749c00912d27dd34bfa83c44a54732dd  native/tests/android-settings-glass-ota.test.cjs
+          a40a1afe82557c260cdabf7c9af4217f36c592629e517481244044d6675e46a1  native/web/app/call-journal-editor.css
+          f50ba1866dbf9d7266a3bd148d64261d66a86167d0f67c15daebd888755b1926  native/web/app/connect-icons.css
+          fadaf11207f9e0d24c4d65416d27db16f2282d371234423cab0ca834f465dbb3  native/web/app/globals.css
+          980d299e33f1984bbb0b0e9f46a7d8103453e9c11031c543675870d29321cbb7  native/web/app/liquid-glass.css
+          3d842dd6bd382a2a7b2d09ece20c34b50f93d7e4efae967656d6db7da47359a0  native/web/app/page.tsx
+          0bff49a614c443ceb53e3a454837987b6b720b0c340c25d980b8361a7e75c58e  native/web/components/ConnectAudioCalls.tsx
+          14b5b547883fb48cff027b0bcb8acb72230c3c3d707c69424d523743912824d9  native/web/components/ConnectGalleryViewer.tsx
+          bf76f703872ea19e440a90f4c03d4b94c0f68660f06c343c80be70d8c0e86bd5  native/web/components/ConnectInterfaceIcon.tsx
+          99307f14ec7cfbc98b2d24067012c27ec8fee2bfbb8650c0feb211d9d6408132  native/web/components/ConnectMusicSystem.tsx
+          e85d338776616b1de92e4cc287e568b9179db2fb2b99f3ea9e055db689950056  native/web/components/ConnectProfileMedia.tsx
+          1f0226810fc0ec8ade04e7483ccd46d9652794b342bec8261892b9b705f0c45f  native/web/components/ConnectSonicRunner.tsx
+          731591c12ee457309e46c5c03d86f4340a855bde8575b1a4f1b43651a9f700f0  native/web/components/InvitationCodes.tsx
+          0d01d7b5a0f9984963a1bd58238379cb4886590aab6aa992a3629a036643017c  native/web/lib/pwa-dock-drag.ts
+          EXPECTED_RESULT
+          git diff --cached --check
+      - name: Check web UI, regressions and the published APK compatibility
+        working-directory: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          node scripts/check-parity-source.mjs
+          mkdir -p "$RUNNER_TEMP/connect-baseline"
+          gh release download connect-android-v3.0.9-b27 --repo "$GITHUB_REPOSITORY" --pattern CONNECT-NATIVE-BASELINE.json --dir "$RUNNER_TEMP/connect-baseline"
+          node scripts/release/validate.mjs ota "$RUNNER_TEMP/connect-baseline/CONNECT-NATIVE-BASELINE.json"
+          npm run build:web
+          npm run typecheck:web
+          npm run typecheck
+          npx --no-install playwright-core install --with-deps chromium
+          export CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")"
+          test -x "$CHROMIUM_PATH"
+          node --test tests/android-liquid-dock-ota.test.cjs tests/android-settings-glass-ota.test.cjs tests/android-nav-journal-parity.test.cjs tests/android-ui-polish.test.cjs tests/sonic-runner-ota.test.cjs tests/tetris-ota-browser.test.cjs
+      - name: Commit only the verified OTA sources and start the existing release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style(android): port Connect Liquid Glass interface"
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          gh workflow run connect-android-parity-release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f mode=ota -f previous_release=connect-android-v3.0.9-b27 \
+            -f 'message=Connect Android: Liquid Glass dock, unified icons and rounded settings without outer shadows'
