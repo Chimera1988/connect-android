@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "ed52c220202db280029c056e6eaf6f29aa939f09"
+          test "$(git rev-parse HEAD^)" = "0429420b28e32300ebf9c1bfd81d2ccbae26c7b6"
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/connect-android-client-info-ota.yml"
           cat >"$RUNNER_TEMP/connect-cleanup-files" <<'REMOVE'
           .github/workflows/connect-android-apk-signer-parser-fix.yml
@@ -63,13 +63,13 @@ jobs:
         working-directory: native
       - run: node scripts/check-parity-source.mjs
         working-directory: native
+      - run: npm run build:web
+        working-directory: native
       - run: npm run typecheck
         working-directory: native
       - run: npm run typecheck:web
         working-directory: native
       - run: npm test
-        working-directory: native
-      - run: npm run build:web
         working-directory: native
       - name: Commit only the verified deletions
         shell: bash
