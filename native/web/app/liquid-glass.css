@@ -2622,6 +2622,21 @@
   --connect-pwa-frame-radius:32px;
   --connect-pwa-pill-radius:999px;
 }
+
+/* Match the Android dock with the same profile geometry as PWA. */
+.connect-app[data-connect-pwa-list-parity="true"] :is(.chat-header, .profile-view .profile-top, .profile-content .connect-profile-library-link) {
+  border-radius:var(--connect-pwa-pill-radius);
+}
+.connect-app[data-connect-pwa-list-parity="true"] .profile-view .profile-top {
+  align-self:center;
+  flex:0 0 auto;
+  width:calc(100% - 16px);
+  margin:5px 8px 0;
+  border:1px solid var(--v4-border);
+}
+.connect-app[data-connect-pwa-list-parity="true"] .profile-content :is(.profile-hero, .profile-about, .connect-profile-edit-section) {
+  border-radius:var(--connect-pwa-frame-radius);
+}
 .connect-app[data-connect-pwa-list-parity="true"] .main-view > .search-field,
 .connect-app[data-connect-pwa-list-parity="true"] .settings-content > .settings-profile {
   border-radius:999px;

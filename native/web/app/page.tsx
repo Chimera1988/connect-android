@@ -21,6 +21,7 @@ import {readChatWave, prewarmChatWave, getHotChatPoster, rememberChatPoster, for
 import { prefetchCachedMedia, prefetchChatAudio, prefetchStickerWebp } from '../lib/media-cache'; // CONNECT_PWA_CHAT_SPEED_STICKER_VOICE_V1_20261115
 import { readChatHistory, prewarmChatHistory, readOlderChatHistory, readNewerChatHistory, writeChatHistory, wipeChatHistory, dropCachedMessage, dropCachedMessageById, wipeUserHistory } from '../lib/chat-history-cache';
 import {compareChatMessages,chatTimeKey} from '../lib/chat-order';
+import {playNextAndroidVoice,registerAndroidVoice} from '../lib/android-voice-autoplay';
 import { makePhotoPreview, photoPreviewPath, supportsPhotoPreview } from '../lib/chat-thumbnails';
 import { connectOptimizeMedia } from '../lib/connect-media-optimizer'; // CONNECT_PWA_SAFE_MEDIA_OPTIMIZATION_V1_20261115
 import { prepareStickerFile } from '../lib/sticker-webp'; // CONNECT_PWA_STICKER_WEBP_EDITOR_20261115
@@ -266,10 +267,12 @@ function voiceTime(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-const VoicePlayer = memo(function VoicePlayer({ src, path, byteSize, sentAt, mine, delivered, read, fileName, onSave }: { src:string;path:string;byteSize?:number;sentAt:string;mine:boolean;delivered:boolean;read:boolean;fileName?:string;onSave?:()=>void }) {
+let voicePlaybackAttempt=0;
+const VoicePlayer = memo(function VoicePlayer({ src, path, byteSize, sentAt, mine, delivered, read, fileName, onSave, voiceNote }: { voiceNote?:boolean; src:string;path:string;byteSize?:number;sentAt:string;mine:boolean;delivered:boolean;read:boolean;fileName?:string;onSave?:()=>void }) {
   const waveOwner=mediaCacheOwner();
   const savedWave=readChatWave(waveOwner,path);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const lastStarted=useRef(0);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(()=>savedWave?.duration||0);
   const [position, setPosition] = useState(0);
@@ -332,10 +335,15 @@ const VoicePlayer = memo(function VoicePlayer({ src, path, byteSize, sentAt, min
     return()=>{disposed=true;detach();observer.disconnect();window.removeEventListener('connect:chat-wave',updated);};
   }, [src,path,waveOwner,byteSize]);
 
-  async function toggle() {
+  async function toggle(auto=false) {
     const audio=audioRef.current;
     if(!audio||buffering)return;
-    if(!audio.paused){audio.pause();return;}
+    const canAutoplay=()=>inlineVideoForeground&&document.visibilityState==='visible';
+    if(auto&&!canAutoplay())return;
+    if(!audio.paused){if(!auto){voicePlaybackAttempt++;audio.pause();}return;}
+    const attempt=++voicePlaybackAttempt;
+    lastStarted.current=attempt;
+    const stillCurrent=()=>audio.isConnected&&attempt===voicePlaybackAttempt&&(!auto||canAutoplay());
     document.querySelectorAll<HTMLAudioElement>('audio[data-connect-voice]').forEach(other=>{
       if(other!==audio)other.pause();
     });
@@ -347,6 +355,7 @@ const VoicePlayer = memo(function VoicePlayer({ src, path, byteSize, sentAt, min
       if(!current){
         const cached=await resolveCachedMedia(identity,waveOwner).catch(()=>identity);
         current=isCachedMediaUrl(cached)?cached:(await refreshMediaUrl(identity)||'');
+        if(!stillCurrent())return;
         if(!current)throw new Error('Voice message URL is not ready');
         audio.src=current;setPlaySrc(current);
       }
@@ -354,15 +363,22 @@ const VoicePlayer = memo(function VoicePlayer({ src, path, byteSize, sentAt, min
         // For normal, already-signed files play() runs in the user click gesture.
         await audio.play();
       } catch(firstError) {
-        if(!navigator.onLine||audio.error?.code===3||audio.error?.code===4)throw firstError;
+        if(!stillCurrent())return;
+        if((firstError instanceof DOMException&&['NotAllowedError','AbortError'].includes(firstError.name))||!navigator.onLine||audio.error?.code===3||audio.error?.code===4)throw firstError;
         const renewed=await refreshMediaUrl(identity,true);
+        if(!stillCurrent())return;
         if(!renewed||renewed===current)throw firstError;
         audio.src=renewed;setPlaySrc(renewed);audio.load();
         await audio.play();
       }
-    } catch {setError(true);}
-    finally {setBuffering(false);}
+    } catch(error) {
+      if(stillCurrent()&&!(auto&&error instanceof DOMException&&error.name==='NotAllowedError'))setError(true);
+    } finally {if(audio.isConnected)setBuffering(false);}
   }
+  useLayoutEffect(()=>{
+    const audio=audioRef.current;
+    if(voiceNote&&audio)return registerAndroidVoice(audio,()=>{void toggle(true);});
+  });
   function seek(e: React.PointerEvent<HTMLDivElement>) {
     const audio = audioRef.current;
     if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
@@ -373,12 +389,12 @@ const VoicePlayer = memo(function VoicePlayer({ src, path, byteSize, sentAt, min
   }
   const progress = duration > 0 ? Math.max(0, Math.min(1, position / duration)) : 0;
   return <div className="voice-player">
-    <audio ref={audioRef} data-connect-voice src={playSrc||undefined} preload="none"
+    <audio ref={audioRef} data-connect-voice data-connect-queued-voice={voiceNote?'':undefined} src={playSrc||undefined} preload="none"
       onLoadedMetadata={e => { setError(false); const d=e.currentTarget.duration; if(Number.isFinite(d))setDuration(d); }}
       onDurationChange={e => { const d=e.currentTarget.duration; if(Number.isFinite(d))setDuration(d); }}
       onTimeUpdate={e => setPosition(e.currentTarget.currentTime)}
       onPlay={() => {setPlaying(true);setError(false);setBuffering(false);}} onPause={() => setPlaying(false)}
-      onEnded={() => {setPlaying(false);setPosition(0);}} onError={() => {setError(true);setBuffering(false);}}/>
+      onEnded={e => {setPlaying(false);setPosition(0);if(voiceNote&&lastStarted.current===voicePlaybackAttempt&&e.currentTarget.ended)playNextAndroidVoice(e.currentTarget,inlineVideoForeground);}} onError={() => {setError(true);setBuffering(false);}}/>
     <button type="button" className="voice-play" onClick={e => {e.stopPropagation();void toggle();}} aria-label={playing ? 'Пауза' : 'Воспроизвести голосовое'} disabled={buffering}>
       {playing ? <span className="voice-pause-icon"/> : <Icon name="play" size={21}/>}
     </button>
@@ -3707,7 +3723,7 @@ export default function Home() {
                                  : <span>{photoPreviews[m.attachment_path!]===null?'Открыть фото':'Миниатюра…'}</span>}</button>)
                             : isVideoNote(m) ? <VideoNoteBubble src={attachmentUrls[m.attachment_path]} name={m.attachment_name||'Видеокружок'} path={m.attachment_path} sentAt={m.created_at} mine={mine} delivered={Boolean(currentPeerState?.delivered && currentPeerState.delivered>=m.created_at || currentPeerState?.read && currentPeerState.read>=m.created_at)} read={Boolean(currentPeerState?.read && currentPeerState.read>=m.created_at)}/>
                             : m.attachment_kind==='video' ? <ConnectInlineAutoplayVideo src={attachmentUrls[m.attachment_path]} path={m.attachment_path} onOpen={()=>setMediaViewer({url:attachmentUrls[m.attachment_path!],path:m.attachment_path!,name:m.attachment_name || 'Видео.mp4',kind:'video'})}/>
-                            : m.attachment_kind==='audio' ? <div className="connect-audio-download"><VoicePlayer src={attachmentUrls[m.attachment_path]} path={m.attachment_path} byteSize={m.attachment_size||0} sentAt={m.created_at} mine={mine} delivered={Boolean(currentPeerState?.delivered && currentPeerState.delivered>=m.created_at || currentPeerState?.read && currentPeerState.read>=m.created_at)} read={Boolean(currentPeerState?.read && currentPeerState.read>=m.created_at)}/></div>
+                            : m.attachment_kind==='audio' ? <div className="connect-audio-download"><VoicePlayer src={attachmentUrls[m.attachment_path]} path={m.attachment_path} byteSize={m.attachment_size||0} voiceNote sentAt={m.created_at} mine={mine} delivered={Boolean(currentPeerState?.delivered && currentPeerState.delivered>=m.created_at || currentPeerState?.read && currentPeerState.read>=m.created_at)} read={Boolean(currentPeerState?.read && currentPeerState.read>=m.created_at)}/></div>
                             : isPlayableAudioFile(m) ? <VoicePlayer src={attachmentUrls[m.attachment_path]} path={m.attachment_path} byteSize={m.attachment_size||0} sentAt={m.created_at} mine={mine} fileName={m.attachment_name||'Аудиофайл'} onSave={()=>void saveAttachment(m.attachment_path!,m.attachment_name||'Аудиофайл')} delivered={Boolean(currentPeerState?.delivered&&currentPeerState.delivered>=m.created_at||currentPeerState?.read&&currentPeerState.read>=m.created_at)} read={Boolean(currentPeerState?.read&&currentPeerState.read>=m.created_at)}/>
                             : <button type="button" className="attachment-file" onClick={e=>{e.stopPropagation();void saveAttachment(m.attachment_path!,m.attachment_name || 'Файл')}}><Icon name="file" size={23}/><span>{m.attachment_name || 'Файл'}<small>{m.attachment_size ? (m.attachment_size/1048576).toFixed(1)+' МБ' : ''} · Скачать</small></span></button>}
                         </div>}

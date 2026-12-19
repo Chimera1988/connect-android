@@ -78,3 +78,44 @@ test('Android settings share the dock shape without changing game controls', asy
     }
   } finally {await browser.close();}
 });
+
+test('Android chat and profile bars use the dock pill; profile cards share its softer frame', async () => {
+  const {posix}=require('node:path');
+  const css = [...read('hybrid/main.tsx').matchAll(/import '([^']+\.css)';/g)]
+    .map(([,name])=>read(posix.normalize('hybrid/'+name))).join('\n');
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+  try {
+    for(const [width,theme] of [[320,'dark'],[390,'light']]) {
+      const page = await browser.newPage({viewport:{width,height:820},hasTouch:true,isMobile:true});
+      await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style>
+        <main class="connect-app ${theme}" data-connect-pwa-list-parity="true">
+          <div class="chat-view"><header class="chat-header"><button class="back-btn">Назад</button></header></div>
+          <div class="profile-view"><header class="profile-top"><button class="icon-btn">Назад</button><strong>Профиль</strong></header>
+            <div class="profile-content"><section class="profile-hero"><span class="person-avatar avatar-lg"></span></section>
+              <nav class="connect-profile-library-links"><button class="connect-profile-library-link">Фото</button><button class="connect-profile-library-link">Видео</button><button class="connect-profile-library-link">Музыка</button></nav>
+              <section class="profile-about">О себе</section>
+              <form class="profile-edit connect-profile-edit-inline"><section class="connect-profile-edit-section">Имя</section></form>
+            </div>
+          </div>
+          <nav class="bottom-nav"></nav>
+        </main>`);
+      const radius = selector=>page.locator(selector).evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)));
+      for(const selector of ['.chat-header','.profile-top','.bottom-nav'])
+        assert.deepEqual(await radius(selector),[999],selector);
+      for(const selector of ['.profile-hero','.profile-about','.connect-profile-edit-section'])
+        assert.deepEqual(await radius(selector),[32],selector);
+      assert.deepEqual(await radius('.connect-profile-library-link'),[999,999,999]);
+      assert.equal(await page.locator('.profile-top').evaluate(el=>getComputedStyle(el).borderTopWidth),'1px');
+      for(const header of ['.chat-header','.profile-top']){
+        const box=await page.locator(header).boundingBox();
+        assert.ok(box.x>0&&width-(box.x+box.width)>0,header+' is inset on both sides');
+      }
+      await page.locator('.connect-app').evaluate(el=>el.removeAttribute('data-connect-pwa-list-parity'));
+      assert.deepEqual(await radius('.profile-top'),[0]);
+      assert.deepEqual(await radius('.chat-header'),[19]);
+      assert.deepEqual(await radius('.profile-hero'),[24]);
+      assert.deepEqual(await radius('.connect-profile-library-link'),[20,20,20]);
+      await page.close();
+    }
+  } finally {await browser.close();}
+});
