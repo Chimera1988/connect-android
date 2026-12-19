@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import ConnectInterfaceIcon from './ConnectInterfaceIcon';
+import {tagWebSdkRequest} from '../lib/connect-client-info';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 type Invite = { id:string;email:string;created_at:string;expires_at:string;redeemed_at:string|null;revoked_at:string|null;invite_type:'normal'|'hidden' };
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL||'';
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||'';
 let auth:SupabaseClient|null=null;
-function client(){if(!auth&&url&&key)auth=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{fetch:(input,init)=>{const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;const proxied=typeof window!=='undefined'&&window.location.hostname==='connect-chat.duckdns.org'&&raw.startsWith(url+'/')?'/supabase'+raw.slice(url.length):raw;return fetch(proxied,init)}}});return auth;}
+function client(){if(!auth&&url&&key)auth=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{fetch:(input,init)=>{const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;const proxied=typeof window!=='undefined'&&window.location.hostname==='connect-chat.duckdns.org'&&raw.startsWith(url+'/')?'/supabase'+raw.slice(url.length):raw;return fetch(proxied,tagWebSdkRequest(input,init,url))}}});return auth;}
 const panel:React.CSSProperties={position:'fixed',inset:0,zIndex:99999,background:'rgba(0,0,0,.8)',display:'flex',alignItems:'center',justifyContent:'center',padding:16};
 const card:React.CSSProperties={width:'100%',maxWidth:420,maxHeight:'85vh',overflowY:'auto',background:'#171c27',color:'#fff',borderRadius:'var(--connect-invite-frame-radius,18px)',padding:22,boxShadow:'var(--connect-invite-shadow,0 12px 60px #0009)'};
 const field:React.CSSProperties={display:'block',width:'100%',padding:13,borderRadius:'var(--connect-invite-control-radius,10px)',background:'#262d3a',color:'#fff',border:'1px solid #454b59',fontSize:16,boxSizing:'border-box',margin:'12px 0'};

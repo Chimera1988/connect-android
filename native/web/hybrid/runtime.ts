@@ -1,4 +1,5 @@
 import {fencedSessionFetch} from '../lib/session-network-fence';
+import {tagWebSdkRequest} from '../lib/connect-client-info';
 import {setMissedActiveCall} from '../lib/call-missed';
 import type {} from './bridge-types';
 import {createClient} from '@supabase/supabase-js';
@@ -10,6 +11,7 @@ type Result={id:string;ok:boolean;result?:unknown;error?:string};
 declare global {interface Window {
   ReactNativeWebView?:{postMessage:(data:string)=>void};
   __CONNECT_NONCE__?:string;
+  readonly __CONNECT_CLIENT_INFO__?:string;
   __CONNECT_INITIAL_SESSION__?:{access_token:string;refresh_token:string}|null;
   __connectReceive?:(type:string,data:any)=>void;
   __connectNativeCall?:any;
@@ -109,7 +111,7 @@ const client=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT
     const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;
     const prefix=process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const target=raw.startsWith(prefix+'/')?'/supabase'+raw.slice(prefix.length):raw;
-    return fetch(input instanceof Request?new Request(new URL(target,location.origin),input):target,init);
+    return fetch(input instanceof Request?new Request(new URL(target,location.origin),input):target,tagWebSdkRequest(input,init,prefix));
   }},
 });
 type NativeSession={access_token:string;refresh_token:string}|null;

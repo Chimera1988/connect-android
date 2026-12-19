@@ -2,6 +2,8 @@ import 'react-native-url-polyfill/auto';
 import {NativeModules} from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { createClient } from '@supabase/supabase-js';
+import {androidClientInfoNow} from './androidClientInfo';
+import {tagSdkRequest} from '../web/lib/connect-client-info';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://tpwkmoxxzjfdsqsomhhr.supabase.co';
 export const PUBLIC_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_tAg8rPwuBNcA2iPF7voc2Q_vsKUpyZa';
@@ -43,7 +45,8 @@ function connectFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   const requested = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   const rewritten = SUPABASE_URL && requested.startsWith(SUPABASE_URL + '/')
     ? CONNECT_URL + '/supabase/' + requested.slice(SUPABASE_URL.length + 1) : requested;
-  return fetch(rewritten, init);
+  if(rewritten===requested)return fetch(rewritten,init);
+  return fetch(rewritten,tagSdkRequest(requested,init,androidClientInfoNow(),SUPABASE_URL,CONNECT_URL));
 }
 
 export const configured = Boolean(SUPABASE_URL && PUBLIC_KEY);

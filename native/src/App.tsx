@@ -6,6 +6,7 @@ import * as Crypto from 'expo-crypto';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import {readInstalledAppIdentity} from './installedAppIdentity';
+import {androidClientInfo} from './androidClientInfo';
 import * as Updates from 'expo-updates';
 import {downloadOtaWithNetworkRetry,isTransientOtaFailure} from './ConnectOtaNetwork';
 import {checkConnectApkRelease,type ConnectApkCandidate} from './ConnectApkUpdates';
@@ -32,6 +33,12 @@ function HybridConnect(){
   const recorder=useRef<ConnectHybridRecorderHandle>(null);
   const web=useRef<WebView>(null);
   const [initial,setInitial]=useState<{access_token:string;refresh_token:string}|null|undefined>(undefined);
+  const [clientInfo,setClientInfo]=useState<string|null>(null);
+  useEffect(()=>{
+    let alive=true;
+    void androidClientInfo.then(tag=>{if(alive)setClientInfo(tag);});
+    return()=>{alive=false;};
+  },[]);
   const [ownerId,setOwnerId]=useState(''),[profiles,setProfiles]=useState<Profile[]>([]),[avatars,setAvatars]=useState<Record<string,string>>({});
   useConnectNativeReadSync(ownerId);
   const [failure,setFailure]=useState(''),[revision,setRevision]=useState(0);
@@ -368,8 +375,9 @@ function HybridConnect(){
     }
     finally{if(category)busy.current.delete(category);}
   }
-  const source=useMemo(()=>initial===undefined?null:{html:pwa.replace('<head>','<head><script>window.__CONNECT_NONCE__='+JSON.stringify(nonce)+';window.__CONNECT_INITIAL_SESSION__='+JSON.stringify(initial)+';</script>'),baseUrl:CONNECT_ORIGIN+'/'},[initial,nonce]);
-  const injected=useMemo(()=>`window.__CONNECT_NONCE__=${JSON.stringify(nonce)};window.__CONNECT_INITIAL_SESSION__=${JSON.stringify(initial||null)};true;`,[initial,nonce]);
+  const clientInfoBoot=useMemo(()=>`Object.defineProperty(window,'__CONNECT_CLIENT_INFO__',{value:${JSON.stringify(clientInfo)}});`,[clientInfo]);
+  const source=useMemo(()=>initial===undefined||clientInfo===null?null:{html:pwa.replace('<head>','<head><script>window.__CONNECT_NONCE__='+JSON.stringify(nonce)+';window.__CONNECT_INITIAL_SESSION__='+JSON.stringify(initial)+';'+clientInfoBoot+'</script>'),baseUrl:CONNECT_ORIGIN+'/'},[initial,nonce,clientInfo,clientInfoBoot]);
+  const injected=useMemo(()=>`window.__CONNECT_NONCE__=${JSON.stringify(nonce)};window.__CONNECT_INITIAL_SESSION__=${JSON.stringify(initial||null)};${clientInfoBoot}true;`,[initial,nonce,clientInfoBoot]);
   if(!source)return <View style={{flex:1,justifyContent:'center'}}><ActivityIndicator color="#ccd5df"/></View>;
   if(failure)return <View style={{flex:1,justifyContent:'center',padding:24,gap:16}}><Text style={{color:'#fff'}}>{failure}</Text><Pressable onPress={()=>{loaded.current=false;seen.current.clear();queued.current=[];abortTransfers();setFailure('');setRevision(r=>r+1);}}><Text style={{color:'#cfd8e1'}}>Повторить</Text></Pressable></View>;
   return <><ConnectHybridRecorder ref={recorder} onLevel={level=>send('record-level',level)} onRecordingChange={(recording,kind)=>{recordingActive.current=recording;send('record-state',{recording,kind});}}/><WebView ref={web} key={revision} source={source} style={{flex:1,backgroundColor:'#080b11'}}

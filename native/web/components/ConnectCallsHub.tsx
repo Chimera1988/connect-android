@@ -5,6 +5,7 @@ import {nativeCallJournal} from '../lib/call-journal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { chatSyncDeadline } from '../lib/chat-sync-deadline';
 import { createPortal } from 'react-dom';
+import {tagWebSdkRequest} from '../lib/connect-client-info';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import ConnectCallAvatar, { loadCallAvatarUrls } from './ConnectCallAvatar';
 
@@ -32,7 +33,7 @@ const proxyFetch: typeof fetch = (input, init) => {
   const target = proxy && url.startsWith(supabaseUrl + '/')
     ? window.location.origin + '/supabase/' + url.slice(supabaseUrl.length + 1)
     : url;
-  return fetch(input instanceof Request ? new Request(target, input) : target, init);
+  return fetch(input instanceof Request ? new Request(target, input) : target, tagWebSdkRequest(input,init,supabaseUrl));
 };
 
 function CallIcon({ outgoing = false, size = 24 }: { outgoing?: boolean; size?: number }) {

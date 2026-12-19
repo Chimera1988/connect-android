@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import {tagWebSdkRequest} from '../lib/connect-client-info';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ConnectCallButton } from './ConnectAudioCalls';
 import ConnectAudioCalls from '../hybrid/NativeCallSurface';
@@ -21,7 +22,7 @@ const bridgeFetch: typeof fetch = (input, init) => {
   const target = shouldProxy && original.startsWith(supabaseUrl + '/')
     ? window.location.origin + '/supabase/' + original.slice(supabaseUrl.length + 1)
     : original;
-  return fetch(input instanceof Request ? new Request(target, input) : target, init);
+  return fetch(input instanceof Request ? new Request(target, input) : target, tagWebSdkRequest(input,init,supabaseUrl));
 };
 
 function readChatHeader(): { root: Element | null; header: Element | null; name: string } {

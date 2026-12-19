@@ -43,6 +43,7 @@ import { STICKER_PACKS, stickerFromBody, stickerBody, stickerUrl, type StickerPa
 import { loadWallpaper, saveWallpaper, clearWallpaper } from '../lib/wallpaper';
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {tagWebSdkRequest} from '../lib/connect-client-info';
 import { createClient, type User } from '@supabase/supabase-js';
 import * as tus from 'tus-js-client';
 import type { FormEvent, TouchEvent, KeyboardEvent as ReactKeyboardEvent, CSSProperties } from 'react';
@@ -58,7 +59,7 @@ const supabaseFetch: typeof fetch = (input, init) => {
     ? window.location.origin + '/supabase/' + original.slice(supabaseUrl.length + 1)
     : original;
   // Preserve headers, method and body when the SDK passes a Request object.
-  return fetch(input instanceof Request ? new Request(proxied, input) : proxied, init);
+  return fetch(input instanceof Request ? new Request(proxied, input) : proxied, tagWebSdkRequest(input,init,supabaseUrl));
 };
 // Signed media URLs are used directly by <img>, <audio>, <video> and fetch().
 // The SDK custom fetch cannot intercept those browser requests, so route them
