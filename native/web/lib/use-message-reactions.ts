@@ -1,3 +1,4 @@
+import { chatSyncDeadline } from './chat-sync-deadline';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {nextReaction,reactionGroups,type ReactionEmoji,type ReactionRow} from './message-reactions';
@@ -5,14 +6,14 @@ import {nextReaction,reactionGroups,type ReactionEmoji,type ReactionRow} from '.
 const TABLE = 'connect_message_reactions';
 const EMPTY: ReactionRow[] = [];
 
-export function useMessageReactions(client: SupabaseClient | null, chat: string | null, user: string | null, messageKey: string) {
+export function useMessageReactions(client: SupabaseClient | null, chat: string | null, user: string | null, messageKey: string, incremental=false) {
   const scope = chat && user ? user + ':' + chat : '';
   const [snapshot,setSnapshot] = useState<{scope:string; rows:ReactionRow[]}>({scope:'',rows:EMPTY});
   const [loading,setLoading] = useState(true);
   const scopeNow = useRef(scope);
   scopeNow.current = scope;
-  const refresh = useRef<() => void>(()=>{});
-  const onChange = useRef<() => void>(()=>{});
+  const refresh=useRef<(messageId?:string)=>void>(()=>{});
+  const onChange=useRef<(messageId?:string)=>void>(()=>{});
   const pending = useRef(new Set<string>());
   const rows = snapshot.scope === scope && scope ? snapshot.rows : EMPTY;
   const groups = useMemo(()=>reactionGroups(rows,user || ''),[rows,user]);
@@ -21,9 +22,12 @@ export function useMessageReactions(client: SupabaseClient | null, chat: string 
     if (!client || !chat || !scope) return;
     let active = true;
     const queue = () => {if(active) onChange.current();};
+    const changed=(payload:{new:Record<string,unknown>})=>{
+      if(active)onChange.current(typeof payload.new?.message_id==='string'?payload.new.message_id:undefined);
+    };
     const channel = client.channel('connect-reactions-'+chat)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:TABLE,filter:'conversation_id=eq.'+chat},queue)
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:TABLE,filter:'conversation_id=eq.'+chat},queue)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:TABLE,filter:'conversation_id=eq.'+chat},changed)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:TABLE,filter:'conversation_id=eq.'+chat},changed)
       .subscribe(status=>{if(status==='SUBSCRIBED') queue();});
     const onVisible = () => {if (document.visibilityState==='visible') queue();};
     document.addEventListener('visibilitychange',onVisible);
@@ -39,42 +43,57 @@ export function useMessageReactions(client: SupabaseClient | null, chat: string 
   useEffect(()=>{
     if (!client || !chat || !scope || !messageKey) return;
     const ids = messageKey.split(',');
-    const batches = Array.from({length:Math.ceil(ids.length/100)},(_,index)=>ids.slice(index*100,(index+1)*100));
-    let active=true;
-    let version=0;
+    const known=new Set(ids);
+    const queued=new Set<string>();
+    const controller=new AbortController();
+    let active=true, full=true, running=false, version=0, failures=0, retryAt=0;
     let timer:number|undefined;
+    const schedule=(delay=140)=>{
+      window.clearTimeout(timer);
+      if(active&&!running)timer=window.setTimeout(()=>void load(),Math.max(delay,retryAt-Date.now()));
+    };
     const load=async()=>{
-      const generation=++version;
-      const results=await Promise.all(batches.map(batch=>client.from(TABLE)
-        .select('message_id,user_id,emoji').eq('conversation_id',chat).in('message_id',batch).not('emoji','is',null)));
-      if(!active || generation!==version) return;
-      if(results.every(result=>!result.error)){
-        setSnapshot({scope,rows:results.flatMap(result=>result.data || [])});
-        setLoading(false);
-      } else {
-        // Keep chat and its action menu working if the backend is unavailable.
-        setLoading(false);
+      if(!active||running||(!full&&!queued.size))return;
+      if(incremental&&(document.visibilityState==='hidden'||navigator.onLine===false))return;
+      if(Date.now()<retryAt){schedule();return;}
+      running=true;
+      const entire=full;
+      const selected=entire?ids:[...queued];
+      const selectedSet=new Set(selected);
+      const generation=version;
+      full=false;queued.clear();
+      try{
+        const batches=Array.from({length:Math.ceil(selected.length/100)},(_,index)=>selected.slice(index*100,(index+1)*100));
+        const results=await Promise.all(batches.map(batch=>chatSyncDeadline(signal=>client.from(TABLE)
+          .select('message_id,user_id,emoji').eq('conversation_id',chat).in('message_id',batch).not('emoji','is',null).abortSignal(signal),controller.signal)));
+        if(!active)return;
+        if(results.some(result=>result.error))throw Error('Reaction snapshot unavailable');
+        failures=0;retryAt=0;
+        if(generation!==version){if(entire)full=true;else selected.forEach(id=>queued.add(id));return;}
+        setSnapshot(prev=>({scope,rows:[
+          ...(prev.scope===scope?prev.rows.filter(row=>known.has(row.message_id)&&!selectedSet.has(row.message_id)):[]),
+          ...results.flatMap(result=>result.data||[]),
+        ]}));
+      }catch{
+        if(!active)return;
+        failures=Math.min(5,failures+1);retryAt=Date.now()+Math.min(30000,1000*2**failures);
+        if(entire)full=true;else selected.forEach(id=>queued.add(id));
+      }finally{
+        running=false;if(active){setLoading(false);if(full||queued.size)schedule();}
       }
     };
-    const immediate=()=>{
-      window.clearTimeout(timer);
-      void load().catch(()=>{if(active)setLoading(false);});
+    const request=(id?:string)=>{
+      if(!active)return;
+      if(incremental&&id){if(!known.has(id))return;queued.add(id);}else full=true;
+      version++;schedule();
     };
-    refresh.current=immediate;
-    onChange.current=()=>{
-      // Ignore an older response while a newer Realtime notification is pending.
-      version++;
-      window.clearTimeout(timer);
-      timer=window.setTimeout(immediate,140);
-    };
-    immediate();
+    refresh.current=request;
+    onChange.current=request;
+    void load();
     return ()=>{
-      active=false;
-      window.clearTimeout(timer);
-      refresh.current=()=>{};
-      onChange.current=()=>{};
+      active=false;controller.abort();window.clearTimeout(timer);refresh.current=()=>{};onChange.current=()=>{};
     };
-  },[client,chat,scope,messageKey]);
+  },[client,chat,scope,messageKey,incremental]);
 
   async function react(messageId: string, emoji: ReactionEmoji) {
     if (!client || !chat || !user || !scope || !messageKey.split(',').includes(messageId)) return;
@@ -91,7 +110,7 @@ export function useMessageReactions(client: SupabaseClient | null, chat: string 
         ...(prev.scope===scope ? prev.rows.filter(row=>row.message_id!==messageId || row.user_id!==user) : []),
         {message_id:messageId,user_id:user,emoji:value},
       ]}));
-      refresh.current();
+      refresh.current(messageId);
     } finally {pending.current.delete(key);}
   }
   return {groups,react,ready:!loading && snapshot.scope===scope && !!scope};

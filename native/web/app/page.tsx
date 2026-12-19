@@ -10,6 +10,7 @@ import RecordingBar from '../components/ConnectRecordingBar';
 import CacheSettings from '../components/ConnectCacheSettings';
 import {warmOwnProfileLibraries,warmPeerProfileLibraries} from '../lib/profile-media-index';
 import {readNativeCatalog,writeNativeCatalog} from '../lib/native-catalog';
+import {chatSyncDeadline} from '../lib/chat-sync-deadline';
 import {seedInboxHistory,releaseHistoryMemory,chatNetworkDue,chatNetworkVerified} from '../lib/chat-history-cache';
 import {resolveCachedStorageFile} from '../lib/media-cache';
 import {createAvatarDirectoryCache} from '../lib/avatar-directory-cache'; // CONNECT_ANDROID_AVATAR_EGRESS_GUARD_V1
@@ -1156,6 +1157,7 @@ export default function Home() {
   const [hydratedOwner,setHydratedOwner]=useState<string|null>(null);
   const [unread, setUnread] = useState<Record<string, number>>({});
   const recentMessagesRef=useRef<Message[]>([]);
+  const pwaInboxSummary=useRef<{owner:string;lastIncoming:Record<string,string>}|null>(null);
   const [typing, setTyping] = useState(false);
   const [peerRecording, setPeerRecording] = useState(false);
   const serverDeleted=useRef(new Set<string>());
@@ -1954,7 +1956,7 @@ export default function Home() {
   },[loadDirectory,user?.id]);
   useEffect(()=>{
     if(!user)return;
-    const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadDirectory()},60000);
+    const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&inlineVideoForeground)void loadDirectory()},30000);
     const refresh=()=>{if(document.visibilityState==='visible'){
       void loadDirectory();
       if(Date.now()-stickerVisibilityRefreshedAt.current>10*60*1000){
@@ -1967,22 +1969,29 @@ export default function Home() {
 
   useEffect(()=>{
     if(!supabase || !user) return;
-    let active=true;
+    let active=true,running=false,desired=inlineVideoForeground&&document.visibilityState==='visible',nextPush=0;
+    const owner=new AbortController();
     const pulse=async(online:boolean)=>{
-      if(!active)return;
-      const now=new Date();
-      const {error}=await supabase.from('profiles').update({
-        last_seen_at:now.toISOString(),
-        online_until:online?new Date(now.getTime()+45000).toISOString():now.toISOString()
-      }).eq('id',user.id);
-      if(error) console.error('Presence:',error.message);
+      if(!active||running||navigator.onLine===false)return;
+      running=true;const now=new Date();
+      try{
+        const {error}=await chatSyncDeadline(signal=>supabase.from('profiles').update({
+          last_seen_at:now.toISOString(),online_until:online?new Date(now.getTime()+75000).toISOString():now.toISOString()
+        }).eq('id',user.id).abortSignal(signal),owner.signal);
+        nextPush=Date.now()+(error?15000:40000);
+      }catch{nextPush=Date.now()+15000;}
+      finally{running=false;if(active&&desired!==online)void pulse(desired);}
     };
-    const onVisibility=()=>{void pulse(document.visibilityState==='visible');};
-    void pulse(document.visibilityState==='visible');
-    const interval=window.setInterval(()=>{setClock(Date.now());if(document.visibilityState==='visible')void pulse(true);},15000);
+    const onVisibility=()=>{desired=inlineVideoForeground&&document.visibilityState==='visible';void pulse(desired);};
+    void pulse(desired);
+    const interval=window.setInterval(()=>{setClock(Date.now());if(desired&&Date.now()>=nextPush)void pulse(true);},15000);
     document.addEventListener('visibilitychange',onVisibility);
-    window.addEventListener('pagehide',()=>{ /* lease expires if browser is killed */ },{once:true});
-    return()=>{active=false;window.clearInterval(interval);document.removeEventListener('visibilitychange',onVisibility);};
+    window.addEventListener('connect:native-lifecycle',onVisibility);
+    window.addEventListener('online',onVisibility);
+    return()=>{
+      active=false;owner.abort();window.clearInterval(interval);document.removeEventListener('visibilitychange',onVisibility);
+      window.removeEventListener('connect:native-lifecycle',onVisibility);window.removeEventListener('online',onVisibility);
+    };
   },[user?.id]);
 
   const markDelivered = useCallback(async (id:string, iso:string)=>{
@@ -2005,8 +2014,11 @@ export default function Home() {
     iso=readSyncPending.current[id];delete readSyncPending.current[id];
     if (readCache.current[id] && readCache.current[id] >= iso) continue;
     readCache.current[id] = iso;
-    const remaining=recentMessagesRef.current.filter(m=>m.conversation_id===id && m.sender_id!==user.id && m.created_at>iso).length;
-    setUnread(prev => prev[id]!==remaining ? { ...prev, [id]:remaining } : prev);
+    const inbox=pwaInboxSummary.current;
+    const remaining=inbox?.owner===user.id
+      ? (inbox.lastIncoming[id] && chatTimeKey(inbox.lastIncoming[id])<=chatTimeKey(iso)?0:null)
+      : recentMessagesRef.current.filter(m=>m.conversation_id===id && m.sender_id!==user.id && m.created_at>iso).length;
+    if(remaining!==null)setUnread(prev => prev[id]!==remaining ? { ...prev, [id]:remaining } : prev);
     const { error } = await supabase.from('conversation_user_state').upsert(
       { conversation_id: id, user_id: user.id, last_read_at: iso },
       { onConflict: 'conversation_id,user_id' },
@@ -2062,7 +2074,7 @@ export default function Home() {
     const kind=composerActivity(videoNoteRecording,stickerPicker,filePickerOpen);
     if(!kind)return;
     void updateActivity(activeChat,kind);
-    const pulse=setInterval(()=>void updateActivity(activeChat,kind),4000);
+    const pulse=setInterval(()=>void updateActivity(activeChat,kind),kind==='file'?25000:4000);
     const hidden=()=>{
       const isVisible=document.visibilityState==='visible';
       // A system file picker can temporarily hide a mobile PWA; keep its short-lived status.
@@ -2072,35 +2084,57 @@ export default function Home() {
     document.addEventListener('visibilitychange',hidden);
     return()=>{clearInterval(pulse);document.removeEventListener('visibilitychange',hidden);void updateActivity(activeChat,null);};
   },[activeChat,videoNoteRecording,stickerPicker,filePickerOpen,updateActivity]);
-  // Realtime has a 3s polling fallback for mobile Safari when WebSockets are suspended.
+  // A small server-side inbox summary; existing cached history remains local.
   useEffect(() => {
     if (!supabase || !user || hydratedOwner!==user.id) return;
-    let alive = true, refreshing=false;const inboxWork=new AbortController();
-    const refresh = async () => {
-      if (!alive || refreshing || document.visibilityState === 'hidden') return;
+    let alive=true,refreshing=false,retrySummaryAt=0,nextRunAt=0,failures=0;
+    const inboxWork=new AbortController();
+    const inboxDeadline=<T,>(load:(signal:AbortSignal)=>PromiseLike<T>)=>chatSyncDeadline(load,inboxWork.signal);
+    type SummaryRow={chat_id:string;preview:Message|null;unread_count:number;last_incoming_at:string|null;read_at:string|null};
+    const validTimes=(times:Record<string,string>)=>Object.fromEntries(Object.entries(times).filter(([,at])=>Number.isFinite(Date.parse(at))));
+    const refresh=async()=>{
+      if(!alive||refreshing||!inlineVideoForeground||document.visibilityState==='hidden'||navigator.onLine===false||Date.now()<nextRunAt)return;
       refreshing=true;
-      try {
-      const [msgResult, statesResult] = await Promise.all([
-        supabase.from('messages').select(MESSAGE_COLUMNS).is('deleted_at',null).order('created_at', { ascending: false }).limit(1000),
-        supabase.from('conversation_user_state').select('*'),
-      ]);
+      try{
+      const legacy=()=>supabase.from('messages').select(MESSAGE_COLUMNS).is('deleted_at',null).order('created_at', { ascending:false }).limit(1000);
+      const loadInbox=async()=>{
+        if(Date.now()>=retrySummaryAt){
+          const {hiddenMessages,clearedChats}=visibilityFilter.current;
+          const client=supabase;
+          const summary=await inboxDeadline(signal=>client.rpc('connect_pwa_inbox_summary',{
+            p_cleared:validTimes(clearedChats),p_read:validTimes(readCache.current),
+            p_hidden:hiddenMessages.filter(id=>/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)),
+          }).abortSignal(signal));
+          if(!summary.error)return {summary:(summary.data||[]) as SummaryRow[],rows:null,error:null};
+          // Allow a safe rollout while the optional endpoint is absent, not on general errors.
+          if(summary.error.code!=='PGRST202'&&summary.error.code!=='42883')return {summary:null,rows:null,error:summary.error};
+          retrySummaryAt=Date.now()+60000;
+        }
+        const {data,error}=await inboxDeadline(signal=>legacy().abortSignal(signal));
+        return {summary:null,rows:(data||[]) as Message[],error};
+      };
+      const [inboxResult, statesResult] = await Promise.all([loadInbox(),inboxDeadline(signal=>supabase.from('conversation_user_state').select('*').abortSignal(signal))]);
       if (!alive) return;
-      if (msgResult.error || statesResult.error) { setNotice(msgResult.error?.message || statesResult.error?.message || 'Ошибка обновления'); return; }
+      if (inboxResult.error || statesResult.error) { setNotice(inboxResult.error?.message || statesResult.error?.message || 'Ошибка обновления'); return; }
       const {hiddenMessages:hidden,clearedChats:cleared}=visibilityFilter.current;
-      const recent = ((msgResult.data || []) as Message[]).filter(m=>!m.deleted_at && !hidden.includes(m.id) && (!cleared[m.conversation_id] || m.created_at>cleared[m.conversation_id]));
+      const recent=(inboxResult.summary?.flatMap(row=>row.preview?[row.preview]:[])??inboxResult.rows??[]).filter(m=>!m.deleted_at && !hidden.includes(m.id) && (!cleared[m.conversation_id] || m.created_at>cleared[m.conversation_id]));
       recentMessagesRef.current=recent;
       const states = statesResult.data || [];
       setPeerStates(Object.fromEntries(states.filter(st=>st.user_id!==user.id).map(st=>[st.conversation_id,{delivered:st.last_delivered_at,read:st.last_read_at}])));
-      const {data:seenProfiles}=await supabase.from('profiles').select('id,last_seen_at,online_until');
-      if(alive && seenProfiles)setPresence(Object.fromEntries(seenProfiles.map(p=>[p.id,{last_seen_at:p.last_seen_at,online_until:p.online_until}])));
       const newest: Record<string, Message> = {}; const counts: Record<string, number> = {};
       const serverRead: Record<string, string> = {};
       for (const row of states) if (row.user_id === user.id) serverRead[row.conversation_id] = row.last_read_at;
       for (const [id, at] of Object.entries(serverRead)) if (!readCache.current[id] || readCache.current[id] < at) readCache.current[id] = at;
       // Clear notifications for chats read on another device, on the next visible sync.
       const newestIncoming: Record<string, string> = {};
-      for (const m of recent) if (m.sender_id !== user.id && !newestIncoming[m.conversation_id])
-        newestIncoming[m.conversation_id] = m.created_at;
+      if(inboxResult.summary){
+        for(const row of inboxResult.summary)if(row.last_incoming_at)newestIncoming[row.chat_id]=row.last_incoming_at;
+        pwaInboxSummary.current={owner:user.id,lastIncoming:newestIncoming};
+      }else{
+        pwaInboxSummary.current=null;
+        for (const m of recent) if (m.sender_id !== user.id && !newestIncoming[m.conversation_id])
+          newestIncoming[m.conversation_id] = m.created_at;
+      }
       for (const [id, at] of Object.entries(serverRead))
         if (at && newestIncoming[id] && newestIncoming[id] <= at)
           window.ConnectAndroid?.dismissConversationNotifications(id,at);
@@ -2111,21 +2145,45 @@ export default function Home() {
       setPeerRecording(Boolean(current && states.some(st => st.conversation_id === current && st.user_id !== user.id && st.recording_until && new Date(st.recording_until).getTime() > Date.now())));
       for (const m of recent) {
         if (!newest[m.conversation_id]) newest[m.conversation_id] = m;
-        if (m.sender_id !== user.id && m.created_at > (readCache.current[m.conversation_id] || '')) counts[m.conversation_id] = (counts[m.conversation_id] || 0) + 1;
+        if (!inboxResult.summary && m.sender_id !== user.id && m.created_at > (readCache.current[m.conversation_id] || '')) counts[m.conversation_id] = (counts[m.conversation_id] || 0) + 1;
       }
-      setLatest(newest); setUnread(counts);
-      void seedInboxHistory(user.id,recent,readCache.current,inboxWork.signal).catch(()=>{});
-      const deliveredByChat:Record<string,string>={};
-      for(const m of recent)if(m.sender_id!==user.id && (!deliveredByChat[m.conversation_id] || deliveredByChat[m.conversation_id]<m.created_at))deliveredByChat[m.conversation_id]=m.created_at;
-      for(const [id,iso] of Object.entries(deliveredByChat))void markDelivered(id,iso);
-      } catch(error) { if(alive)setNotice(error instanceof Error?error.message:'Ошибка обновления'); }
-      finally {refreshing=false;}
+      setLatest(newest);
+      const summary=inboxResult.summary;
+      if(summary)setUnread(previous=>{
+        const current:Record<string,number>={};
+        for(const row of summary){
+          const local=readCache.current[row.chat_id]||'';
+          const changed=local&&(!row.read_at||chatTimeKey(local)>chatTimeKey(row.read_at));
+          current[row.chat_id]=changed
+            ? (!row.last_incoming_at||chatTimeKey(row.last_incoming_at)<=chatTimeKey(local)?0:(previous[row.chat_id]||0))
+            : row.unread_count;
+        }
+        return current;
+      });else setUnread(counts);
+      if(!inboxResult.summary)void seedInboxHistory(user.id,recent,readCache.current,inboxWork.signal).catch(()=>{});
+      for(const [id,iso] of Object.entries(newestIncoming))void markDelivered(id,iso);
+      failures=0;
+      }catch(error){failures=Math.min(5,failures+1);if(alive)setNotice(error instanceof Error?error.message:'Ошибка обновления');}
+      finally{nextRunAt=Date.now()+(failures?Math.min(60000,3000*2**failures):7000);refreshing=false;}
     };
-    void refresh(); const interval = window.setInterval(() => { void refresh(); }, 3000);
-    const onVisible = () => { if (document.visibilityState === 'visible') { void refresh(); void loadDirectory(); } };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { alive = false;inboxWork.abort(); window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
-  }, [user?.id, hydratedOwner,loadDirectory, markDelivered]);
+    void refresh();
+    const interval=window.setInterval(()=>void refresh(),1000);
+    const onVisible=(event:Event)=>{
+      if(inlineVideoForeground&&document.visibilityState==='visible'){
+        if(!failures||event.type==='online')nextRunAt=0;
+        void refresh();
+      }
+    };
+    document.addEventListener('visibilitychange',onVisible);
+    window.addEventListener('online',onVisible);
+    window.addEventListener('connect:native-lifecycle',onVisible);
+    return()=>{
+      alive=false;inboxWork.abort();window.clearInterval(interval);
+      document.removeEventListener('visibilitychange',onVisible);
+      window.removeEventListener('online',onVisible);
+      window.removeEventListener('connect:native-lifecycle',onVisible);
+    };
+  },[user?.id,hydratedOwner,markDelivered]);
 
   useEffect(() => {
     if (!supabase || !activeChat || !user) return;
@@ -2142,21 +2200,24 @@ export default function Home() {
     chatPositionedRef.current = null;
     previousLast.current = ''; stickToBottom.current = false;
     const id = activeChat;
+    const historyPageSize=30,unreadBeforeSize=8;
+    let realtime=false,historyFailures=0,nextHistoryAt=0;
+    const historyWork=new AbortController();
+    const historyDeadline=<T,>(load:(signal:AbortSignal)=>PromiseLike<T>)=>chatSyncDeadline(load,historyWork.signal);
     void supabase.from('conversation_user_state').upsert({ conversation_id: id, user_id: user.id }, { onConflict: 'conversation_id,user_id', ignoreDuplicates: true });
     const refresh = async () => {
-      if (!alive || !cacheHydrated || document.visibilityState === 'hidden' || firstLoadPending || refreshing) return;
+      if (!alive || !cacheHydrated || document.visibilityState === 'hidden' || !inlineVideoForeground || navigator.onLine===false || Date.now()<nextHistoryAt || firstLoadPending || refreshing) return;
       refreshing = true;
       if (firstLoad) firstLoadPending = true;
       try {
       const [messageResult, entryStateResult] = await Promise.all([
-        (()=>{let query=supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null);const upper=historyNewest.current;if(!firstLoad&&historyNewer.current&&upper)query=query.or(`created_at.lt.${upper.created_at},and(created_at.eq.${upper.created_at},id.lte.${upper.id})`);return query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(200);})(),
-        firstLoad ? supabase.from('conversation_user_state').select('last_read_at')
-          .eq('conversation_id', id).eq('user_id', user.id).maybeSingle() : Promise.resolve(null),
+        (()=>{let query=supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null);const upper=historyNewest.current;if(!firstLoad&&historyNewer.current&&upper)query=query.or(`created_at.lt.${upper.created_at},and(created_at.eq.${upper.created_at},id.lte.${upper.id})`);return historyDeadline(signal=>query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(historyPageSize).abortSignal(signal));})(),
+        firstLoad ? historyDeadline(signal=>supabase.from('conversation_user_state').select('last_read_at')
+          .eq('conversation_id', id).eq('user_id', user.id).abortSignal(signal).maybeSingle()) : Promise.resolve(null),
       ]);
-      refreshing = false;
       if (!alive) return;
       const { data, error } = messageResult;
-      if (error) { firstLoadPending = false; setChatHistoryLoading(false); setNotice(error.message); return; }
+      if(error)throw new Error(error.message);
       chatNetworkVerified(user.id,id);
       let incoming = ((data || []) as Message[]).reverse();
       const firstResponse=firstLoad;let recentered=false;
@@ -2164,7 +2225,7 @@ export default function Home() {
         const readAt=[readCache.current[id]||'',entryStateResult?.data?.last_read_at||''].sort((a,b)=>chatTimeKey(a).localeCompare(chatTimeKey(b)))[1];
         const latest=incoming[incoming.length-1],cachedUpper=historyNewest.current,recent=incoming;let restoredCached=false;
         if(cachedUpper&&(historyNewer.current||historyTouched.current)){
-          const {data:windowRows,error:windowError}=await supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null).or(`created_at.lt.${cachedUpper.created_at},and(created_at.eq.${cachedUpper.created_at},id.lte.${cachedUpper.id})`).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(200);
+          const {data:windowRows,error:windowError}=await supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null).or(`created_at.lt.${cachedUpper.created_at},and(created_at.eq.${cachedUpper.created_at},id.lte.${cachedUpper.id})`).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(historyPageSize);
           if(windowError)throw windowError;if(!alive)return;incoming=((windowRows||[])as Message[]).reverse();
           if(incoming.length){restoredCached=true;setNewerHistory(!!latest&&compareChatMessages(latest,incoming[incoming.length-1])>0);}else{incoming=recent;recentered=true;setNewerHistory(false);}
         }
@@ -2172,14 +2233,14 @@ export default function Home() {
           const {data:unreadRow,error:unreadError}=await supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null).neq('sender_id',user.id).gt('created_at',readAt).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(1).maybeSingle();
           if(unreadError)throw unreadError;if(!alive)return;
           if(unreadRow){const anchor=unreadRow as Message;const [before,after]=await Promise.all([
-            supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null).or(`created_at.lt.${anchor.created_at},and(created_at.eq.${anchor.created_at},id.lt.${anchor.id})`).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(30),
-            supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null).or(`created_at.gt.${anchor.created_at},and(created_at.eq.${anchor.created_at},id.gte.${anchor.id})`).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(170)
+            supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null).or(`created_at.lt.${anchor.created_at},and(created_at.eq.${anchor.created_at},id.lt.${anchor.id})`).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(unreadBeforeSize),
+            supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null).or(`created_at.gt.${anchor.created_at},and(created_at.eq.${anchor.created_at},id.gte.${anchor.id})`).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(historyPageSize-unreadBeforeSize)
           ]);if(before.error||after.error)throw before.error||after.error;if(!alive)return;
             incoming=[...((before.data||[])as Message[]).reverse(),...(after.data||[])as Message[]];recentered=true;
             setNewerHistory(!!latest&&!!incoming.length&&compareChatMessages(latest,incoming[incoming.length-1])>0);
           }
         }
-        setHistoryHasMore(recentered?incoming.length>=30:incoming.length===200);
+        setHistoryHasMore(recentered?incoming.length>=unreadBeforeSize:incoming.length===historyPageSize);
       }
       for(const row of incoming)if(row.deleted_at){serverDeleted.current.add(row.id);void dropCachedMessage(user.id,id,row.id).catch(()=>{});}
       if(recentered&&!historyTouched.current)chatPositionedRef.current=null;
@@ -2207,7 +2268,7 @@ export default function Home() {
         // A 500-row response is a recent window, not proof that older cached
         // messages were deleted. A shorter complete response supersedes cache.
         const firstIncoming=incoming[0];
-        const older=!recentered&&incoming.length===200 ? prev.filter(m=>m.conversation_id===id&&firstIncoming&&compareChatMessages(m,firstIncoming)<0&&!m.deleted_at&&!serverDeleted.current.has(m.id)) : [];
+        const older=!recentered&&incoming.length===historyPageSize ? prev.filter(m=>m.conversation_id===id&&firstIncoming&&compareChatMessages(m,firstIncoming)<0&&!m.deleted_at&&!serverDeleted.current.has(m.id)) : [];
         const queued=prev.filter(m=>m.id.startsWith('local-')&&m.conversation_id===id);
         const merged=[...older,...incoming,...queued].filter(m=>!m.deleted_at&&!serverDeleted.current.has(m.id)).sort(compareChatMessages);
         if(prev.length===merged.length&&prev.every((m,i)=>m.id===merged[i].id&&m.body===merged[i].body&&m.edited_at===merged[i].edited_at&&m.deleted_at===merged[i].deleted_at&&m.attachment_path===merged[i].attachment_path))return prev;
@@ -2216,17 +2277,20 @@ export default function Home() {
       if(!incoming.length)void wipeChatHistory(user.id,id).catch(()=>{});
       setChatHistoryLoading(false);setHistoryReadyChat(id);
       // Read receipts are updated from messages actually shown in the viewport.
-      } catch (error) { if(alive){setChatHistoryLoading(false);setNotice(error instanceof Error?error.message:'Ошибка обновления чата');} }
-      finally { refreshing=false; firstLoadPending=false; }
+      historyFailures=0;
+      } catch (error) { historyFailures=Math.min(5,historyFailures+1);if(alive){setChatHistoryLoading(false);setNotice(error instanceof Error?error.message:'Ошибка обновления чата');} }
+      finally { nextHistoryAt=Date.now()+(historyFailures?Math.min(60000,3000*2**historyFailures):realtime?30000:5000);refreshing=false;firstLoadPending=false; }
     };
     // Read cache before the first network fetch so we never flash "no messages".
     void readChatHistory<Message>(user.id,id).then(snapshot=>{
       if(!alive||!snapshot?.messages.length)return;
-      const saved=snapshot.messages;
-      historyOldest.current=saved[0];historyNewest.current=saved[saved.length-1];setNewerHistory(!!snapshot.hasNewer);
+      const readAt=readCache.current[id]>snapshot.readAt?readCache.current[id]:snapshot.readAt;
+      const candidate=readAt?snapshot.messages.findIndex(m=>!m.deleted_at&&m.sender_id!==user.id&&chatTimeKey(m.created_at)>chatTimeKey(readAt)):-1;
+      const offset=candidate>=0?Math.max(0,candidate-unreadBeforeSize):Math.max(0,snapshot.messages.length-historyPageSize);
+      const saved=snapshot.messages.slice(offset,offset+historyPageSize);
+      historyOldest.current=saved[0];historyNewest.current=saved[saved.length-1];setNewerHistory(!!snapshot.hasNewer||offset+saved.length<snapshot.messages.length);
       setMessages(saved);
       if(!chatNetworkDue(user.id,id)){firstLoad=false;firstLoadPending=false;}
-      const readAt=readCache.current[id]>snapshot.readAt?readCache.current[id]:snapshot.readAt;
       const unreadIndex=saved.findIndex(m=>m.sender_id!==user.id&&m.created_at>readAt);
       const anchorIndex=unreadIndex>=0?Math.max(0,unreadIndex-1):saved.length-1;
       setChatReadingEntry({chatId:id,readAt,firstUnreadId:unreadIndex>=0?saved[unreadIndex].id:null,anchorId:saved[anchorIndex]?.id||null});
@@ -2259,13 +2323,23 @@ export default function Home() {
         return exists?without.map(x=>x.id===m.id?m:x):[...without,m].sort(compareChatMessages);
       });
       // The viewport scan acknowledges messages only after they are actually shown.
-    }).subscribe(status => { if (status === 'SUBSCRIBED') void refresh(); });
-    const interval = window.setInterval(() => { void refresh(); }, 3000);
-    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
-    document.addEventListener('visibilitychange', onVisible);
+    }).subscribe(status=>{
+      const wasLive=realtime;realtime=status==='SUBSCRIBED';
+      if(wasLive!==realtime&&!historyFailures)nextHistoryAt=0;
+      if(realtime||wasLive)void refresh();
+    });
+    const interval=window.setInterval(()=>void refresh(),1000);
+    const onVisible=(event:Event)=>{if(document.visibilityState==='visible'&&inlineVideoForeground){
+      if(!historyFailures||event.type==='online')nextHistoryAt=0;
+      void refresh();
+    }};
+    document.addEventListener('visibilitychange',onVisible);
+    window.addEventListener('online',onVisible);
+    window.addEventListener('connect:native-lifecycle',onVisible);
     return () => {
       historyGeneration.current++;
-      alive = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible);
+      alive=false;historyWork.abort();window.clearInterval(interval);document.removeEventListener('visibilitychange',onVisible);
+      window.removeEventListener('online',onVisible);window.removeEventListener('connect:native-lifecycle',onVisible);
       if (scrollCheckFrame.current !== null) cancelAnimationFrame(scrollCheckFrame.current);
       scrollCheckFrame.current = null;
       void supabase.removeChannel(channel);
@@ -2286,6 +2360,7 @@ export default function Home() {
     if(!supabase||!user||!activeChat||historyPaging.current||!(forward?historyNewer.current:historyHasMore))return;
     const id=activeChat,generation=historyGeneration.current,cursor=(forward?historyNewest.current:historyOldest.current)||(forward?visibleMessages[visibleMessages.length-1]:visibleMessages[0]);
     if(!cursor)return;
+    const scrollPageSize=30;
     historyPaging.current=true;
     setHistoryLoadingMore(true);
     const root=scrollRef.current;
@@ -2302,16 +2377,16 @@ export default function Home() {
         historyOldest.current=next[0]||null;historyNewest.current=next[next.length-1]||null;
         if(prev.length===next.length&&prev.every((m,i)=>JSON.stringify(m)===JSON.stringify(next[i])))return prev;return next;
       });
-      if(cached?.messages.length){merge(cached.messages);if(forward)setNewerHistory(!!cached.hasNewer);else setHistoryHasMore(!!cached.hasMore);}
+      if(cached?.messages.length){merge(forward?cached.messages.slice(0,scrollPageSize):cached.messages.slice(-scrollPageSize));if(forward)setNewerHistory(!!cached.hasNewer||cached.messages.length>scrollPageSize);else setHistoryHasMore(!!cached.hasMore||cached.messages.length>scrollPageSize);}
       const {data,error}=await supabase.from('messages').select(MESSAGE_COLUMNS).eq('conversation_id',id).is('deleted_at',null)
-        .or(`created_at.${forward?'gt':'lt'}.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.${forward?'gt':'lt'}.${cursor.id})`).order('created_at',{ascending:forward}).order('id',{ascending:forward}).limit(120);
+        .or(`created_at.${forward?'gt':'lt'}.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.${forward?'gt':'lt'}.${cursor.id})`).order('created_at',{ascending:forward}).order('id',{ascending:forward}).limit(scrollPageSize);
       if(error)throw error;
       if(activeChatRef.current!==id||historyGeneration.current!==generation)return;
       const rows=(forward?(data||[]):[...(data||[])].reverse())as Message[];
       for(const row of rows)if(row.deleted_at){serverDeleted.current.add(row.id);await dropCachedMessage(user.id,id,row.id).catch(()=>{});}
       void writeChatHistory(user.id,id,rows,readCache.current[id]||'').catch(()=>{});
       if(rows.length){if(forward)historyNewest.current=rows[rows.length-1];else historyOldest.current=rows[0];merge(rows);}
-      if(forward)setNewerHistory(rows.length===120);else setHistoryHasMore(rows.length===120);
+      if(forward)setNewerHistory(rows.length===scrollPageSize);else setHistoryHasMore(rows.length===scrollPageSize);
     }catch(e){if(historyGeneration.current===generation){olderHistoryAnchor.current=null;setNotice('Не удалось загрузить историю: '+(e instanceof Error?e.message:String(e)));}}
     finally{if(historyGeneration.current===generation){historyPaging.current=false;setHistoryLoadingMore(false);}}
   }
@@ -2520,7 +2595,7 @@ export default function Home() {
         localStorage.setItem(key,JSON.stringify(cursor));if(data.length<200)break;
       }
     }catch{/* Retry without advancing cursor on storage/network failures. */}finally{running=false;}};
-    void reconcile();const timer=setInterval(()=>void reconcile(),15000);const resumed=()=>{if(document.visibilityState==='visible')void reconcile();};document.addEventListener('visibilitychange',resumed);
+    const resumed=()=>{if(document.visibilityState==='visible'&&inlineVideoForeground&&navigator.onLine!==false)void reconcile();};resumed();const timer=setInterval(resumed,45000);document.addEventListener('visibilitychange',resumed);
     return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',resumed);};
   },[user?.id]);
   const visibleMessages=messages.filter(m=>m.conversation_id===activeChat&&!serverDeleted.current.has(m.id)&&!m.deleted_at && !hiddenMessages.includes(m.id) && (!activeChat || !clearedChats[activeChat] || m.created_at>clearedChats[activeChat]));
@@ -2532,7 +2607,7 @@ export default function Home() {
   },[activeChat,historyReadyChat,visibleMessages.length,historyLoadingMore,historyHasNewer,historyHasMore]);
   const reactionChat = authGate==='verified' ? activeChat : null;
   const reactionIds = reactionChat ? visibleMessages.filter(m=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(m.id)).map(m=>m.id).join(',') : '';
-  const reactions = useMessageReactions(supabase,reactionChat,user?.id || null,reactionIds);
+  const reactions = useMessageReactions(supabase,reactionChat,user?.id || null,reactionIds,true);
   const reactionIdSet = useMemo(()=>new Set(reactionIds.split(',')),[reactionIds]);
   const canReact = (m:Message) => reactions.ready && reactionChat===m.conversation_id && !m.deleted_at && reactionIdSet.has(m.id);
   async function chooseReaction(m:Message,emoji:ReactionEmoji) {

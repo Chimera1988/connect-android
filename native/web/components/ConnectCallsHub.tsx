@@ -3,6 +3,7 @@ import {isMissedIncomingCall as missed} from '../lib/call-missed';
 import {nativeCallJournal} from '../lib/call-journal';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { chatSyncDeadline } from '../lib/chat-sync-deadline';
 import { createPortal } from 'react-dom';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import ConnectCallAvatar, { loadCallAvatarUrls } from './ConnectCallAvatar';
@@ -109,6 +110,9 @@ export default function ConnectCallsHub() {
   const [contactSearch, setContactSearch] = useState('');
   const pushedRef = useRef(new Set<string>());
   const refreshGeneration = useRef(0);
+  const historyOwner=useRef(userId);historyOwner.current=userId;
+  const historyWork=useRef<{owner:string|null;busy:boolean;pending:boolean;last:number;next:number;failures:number;timer?:number;controller:AbortController}>({owner:null,busy:false,pending:false,last:0,next:0,failures:0,controller:new AbortController()});
+  const historyPeople=useRef<{owner:string|null;key:string;until:number}>({owner:null,key:'',until:0});
 
   useEffect(() => {
     let alive=true;setLastViewed(0);setNativeCount(0);setCalls([]);refreshGeneration.current++;
@@ -181,37 +185,61 @@ export default function ConnectCallsHub() {
     return()=>document.removeEventListener('pointerdown',close);
   },[callMenuOpen]);
 
-  const refresh = useCallback(async () => {
-    if (!client || !userId) return;
-    const generation = ++refreshGeneration.current;
-    setLoading(true);
-    const { data, error: loadError } = await client.from('connect_calls')
-      .select('id,conversation_id,caller_id,callee_id,status,created_at,answered_at,ended_at')
-      .or(`caller_id.eq.${userId},callee_id.eq.${userId}`)
-      .order('created_at', { ascending: false }).limit(150);
-    if (generation !== refreshGeneration.current) return;
-    if (loadError) {
-      setError('Не удалось загрузить историю звонков.');
-      setLoading(false);
-      return;
+  const refresh = useCallback(async function refreshHistory(force=false) {
+    if (!client || !userId || historyOwner.current!==userId) return;
+    if(historyWork.current.owner!==userId){
+      window.clearTimeout(historyWork.current.timer);
+      historyWork.current.controller.abort();
+      historyWork.current={owner:userId,busy:false,pending:false,last:0,next:0,failures:0,controller:new AbortController()};
     }
-    setError('');
-    const rows = (data || []) as Call[];
-    setCalls(rows);
-    const ids = Array.from(new Set(rows.map(c => c.caller_id === userId ? c.callee_id : c.caller_id)));
-    if (ids.length) {
-      const people = await client.from('profiles').select('id,display_name,avatar_path').in('id', ids);
-      if (generation !== refreshGeneration.current) return;
-      if (people.data) {
-        const profiles = people.data as Profile[];
-        setNames(Object.fromEntries(profiles.map(p => [p.id, p.display_name])));
-        const photos = await loadCallAvatarUrls(client, profiles);
-        if (generation !== refreshGeneration.current) return;
-        setAvatarUrls(previous => ({...previous, ...photos}));
+    const work=historyWork.current;
+    const again=(delay:number)=>{window.clearTimeout(work.timer);work.timer=window.setTimeout(()=>void refreshHistory(),Math.max(100,delay));};
+    {
+      if(navigator.onLine===false)return;
+      if(work.busy){work.pending=true;return;}
+      if(!force&&Date.now()<work.next){again(work.next-Date.now());return;}
+      window.clearTimeout(work.timer);work.busy=true;work.last=Date.now();
+    }
+    const generation = ++refreshGeneration.current;
+    const valid=()=>generation===refreshGeneration.current&&historyOwner.current===userId&&historyWork.current===work;
+    setLoading(true);
+    try {
+      const query=client.from('connect_calls').select('id,conversation_id,caller_id,callee_id,status,created_at,answered_at,ended_at')
+        .or('caller_id.eq.'+userId+',callee_id.eq.'+userId).order('created_at',{ascending:false}).limit(150);
+      const {data,error:loadError}=await chatSyncDeadline(signal=>query.abortSignal(signal),work.controller.signal);
+      if(!valid())return;
+      if(loadError)throw loadError;
+      work.failures=0;
+      setError('');
+      const rows=(data||[]) as Call[];setCalls(rows);
+      const ids=Array.from(new Set(rows.map(c=>c.caller_id===userId?c.callee_id:c.caller_id))).sort();
+      const key=ids.join(',');
+      if(ids.length){
+        const cached=historyPeople.current;
+        if(cached.owner!==userId||cached.key!==key||Date.now()>=cached.until){
+          const profilesQuery=client.from('profiles').select('id,display_name,avatar_path').in('id',ids);
+          const people=await chatSyncDeadline(signal=>profilesQuery.abortSignal(signal),work.controller.signal);
+          if(!valid())return;
+          if(people.data){
+            historyPeople.current={owner:userId,key,until:Date.now()+120000};
+            const profiles=people.data as Profile[];
+            setNames(Object.fromEntries(profiles.map(p=>[p.id,p.display_name])));
+            const photos=await loadCallAvatarUrls(client,profiles);
+            if(valid())setAvatarUrls(previous=>({...previous,...photos}));
+          }
+        }
+      }else{historyPeople.current={owner:userId,key:'',until:0};setNames({});setAvatarUrls({});}
+    } catch {
+      if(valid()){work.failures=Math.min(5,work.failures+1);setError('Не удалось загрузить историю звонков.');}
+    } finally {
+      if(valid())setLoading(false);
+      if(historyWork.current===work){
+        work.busy=false;
+        work.next=Date.now()+(work.failures?Math.min(60000,2000*2**work.failures):1000);
+        if(work.pending){work.pending=false;again(work.next-Date.now());}
       }
-    } else { setNames({}); setAvatarUrls({}); }
-    setLoading(false);
-  }, [client, userId]);
+    }
+  },[client,userId]);
 
   // Match Connect's Contacts screen: all current unblocked profiles, excluding self.
   // Do not treat old conversations as an address book: blocked/deleted peers can remain
@@ -307,13 +335,14 @@ export default function ConnectCallsHub() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'connect_calls', filter: `callee_id=eq.${userId}` }, () => { if (alive) void refresh(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connect_calls', filter: `caller_id=eq.${userId}` }, () => { if (alive) void refresh(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connect_calls', filter: `callee_id=eq.${userId}` }, () => { if (alive) void refresh(); })
-      .subscribe();
+      .subscribe(status=>{if(alive&&status==='SUBSCRIBED')void refresh();});
     void refresh();
 
     // Fallback: the caller's button emits this event before its RPC creates the call.
     // Re-check shortly afterwards if the Realtime INSERT was missed during reconnect.
     let timers: ReturnType<typeof setTimeout>[] = [];
     const onDial = () => {
+      if(window.ConnectAndroid)return;
       for (const ms of [600, 1300, 2600, 4400, 7000]) {
         timers.push(setTimeout(() => {
           if (!alive) return;
@@ -337,6 +366,11 @@ export default function ConnectCallsHub() {
       timers.forEach(clearTimeout); timers = [];
       window.removeEventListener('connect:audio-call:start', onDial);
       document.removeEventListener('visibilitychange', onVisible);
+      if(historyWork.current.owner===userId){
+        window.clearTimeout(historyWork.current.timer);historyWork.current.controller.abort();
+        historyWork.current={owner:null,busy:false,pending:false,last:0,next:0,failures:0,controller:new AbortController()};
+      }
+      refreshGeneration.current++;
       navigator.serviceWorker?.removeEventListener('message', onServiceWorker);
       void client.removeChannel(subscription);
     };
