@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "0429420b28e32300ebf9c1bfd81d2ccbae26c7b6"
+          test "$(git rev-parse HEAD^)" = "793978ce04b5cf31a6c39d3b9e097aca66406933"
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/connect-android-client-info-ota.yml"
           cat >"$RUNNER_TEMP/connect-cleanup-files" <<'REMOVE'
           .github/workflows/connect-android-apk-signer-parser-fix.yml
@@ -69,7 +69,9 @@ jobs:
         working-directory: native
       - run: npm run typecheck:web
         working-directory: native
-      - run: npm test
+      - run: npx --no-install playwright-core install --with-deps chromium
+        working-directory: native
+      - run: CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")" npm test
         working-directory: native
       - name: Commit only the verified deletions
         shell: bash
