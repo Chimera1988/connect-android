@@ -1,0 +1,498 @@
+name: Connect Android | Install client version labels OTA sources
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/connect-android-client-info-ota.yml]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: connect-android-client-info-ota-install
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'Chimera1988/connect-android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - name: Apply exact Android client version label patch
+        env:
+          CONNECT_RUNNER_PATCH: |2
+            diff --git a/native/PARITY_SOURCE_LOCK.json b/native/PARITY_SOURCE_LOCK.json
+            index 6e2214b..fc1c293 100644
+            --- a/native/PARITY_SOURCE_LOCK.json
+            +++ b/native/PARITY_SOURCE_LOCK.json
+            @@ -118,7 +118,7 @@
+                 "scripts/verify-call-resources.py": "cfe785d9a7692eb39abe251fc10b02301f1a345c5695dfb5ffbe8af652628980",
+                 "shared/call-missed-fixtures.tsv": "0709375ba37a6302c2ce6b3dbf8abc9d82ec1be20ea9b806c076a1ecf8fb6a00",
+                 "shared/call-missed-policy.json": "5289083182fbbb93de4cbd9d9987dac0ecfb21b86339468f09d25a2dd41122a8",
+            -    "src/App.tsx": "422baf649243e32ecc75170c5e7950e4b0b1320c6a1494e8025ac0dad26ace53",
+            +    "src/App.tsx": "9caf6a2fc2cfaf44ceb6c8beb49edb4e2eaa89bcda169e520b1949497c733f44",
+                 "src/ConnectHybridFiles.ts": "d18520aeba19011df591489da0fd9aff068d8d1f0eb9161671ccdf13a40237bc",
+                 "src/ConnectHybridRecorder.tsx": "277c5bf7bc244ae46d210609d3c450cefc991a3f7c2d6500b7facd41c8445c74",
+                 "src/ConnectNativeAlbum.tsx": "64f6603bfd13b0993f19085c101d09be8cc4b013f9669430402466eebd21b9b7",
+            @@ -151,7 +151,7 @@
+                 "src/ConnectNativeVideoNote.tsx": "b327f5bf4bd9ae5d905e9401ceefa1414175e3be2bb03f6cb066fc8347c41918",
+                 "src/ConnectNativeVoice.tsx": "7cf647a3f8e96d2f10b60411ede0d1fa607e8685410d37595b111ac0bdce196d",
+                 "src/LegacyApp.tsx": "f08feebfef7832e5acda654707db61d2c9ece0e833d36106278d08dc207abe7a",
+            -    "src/backend.ts": "9f02acb67196db9b14c268db1a8e33aea8683afddce97cd27eaf7843b4244402",
+            +    "src/backend.ts": "dcc0881329c4fc7b7a9f5593ff2fa4107758ef0aaa0d518fbf167c4556f9becb",
+                 "src/call-journal.ts": "5e2e41b75340de126281df21eced7c7143c8bcc4080b3c35a8551b9aa681ecd3",
+                 "src/call-missed.ts": "446b5ba2322135d7685e57d0fa5adb5ece29978c1fb900730d51286c09cde520",
+                 "src/hybridMigration.ts": "12fe6b2c80300d9210f4ca679aef040afa0012e142dec38031290e65fdfa1be9",
+            @@ -203,13 +203,13 @@
+                 "web/app/globals.css": "a640ffb1e571d836e844a1960835f30870e32d9028c2775777db561349d1ec59",
+                 "web/app/liquid-glass.css": "3bb94320941664c98a189a238ba595dd36787ee1c17cb1cf3f4c05ab0ffbb40e",
+                 "web/app/music-system.css": "785aa2a3f387ea0fe71892549dd1fec493b5c0f37f642e3079828889d7f3e367",
+            -    "web/app/page.tsx": "5461eda4968b3edecf4b1524c975fe3d1ded9477e854a51646db90f7d2a1c2f4",
+            +    "web/app/page.tsx": "ed28f22e18750236aaf054f0008b72664aa86556d84898380fd7f32025db08e1",
+                 "web/app/profile-media.css": "0115f2ccd489a4a362a58313e5da9921c895bbe821dc67866fb91918d79cb5e2",
+                 "web/components/ConnectAudioCalls.tsx": "0bff49a614c443ceb53e3a454837987b6b720b0c340c25d980b8361a7e75c58e",
+                 "web/components/ConnectCacheSettings.tsx": "d5e27bf0827b4e913de7663491da6e16edfd414701a7be1140297748f780f0ab",
+                 "web/components/ConnectCallAvatar.tsx": "6b51f1ed45d0cb5975f4426b5da0395f4832068f9fdefe02f2590428e62b4e19",
+            -    "web/components/ConnectCallBridge.tsx": "615abeb67037e45bd0811c451d40d57531cfa41e783dd70a26c4e74df5ca0839",
+            -    "web/components/ConnectCallsHub.tsx": "71dfd7f7816def9ea9642245db60b9f10ec6fd10bdd29bedcc6ea002ce2bd1d3",
+            +    "web/components/ConnectCallBridge.tsx": "6ed8b4a8bad439249f01c03965457390666f362c2ac74b2ed08ec912bf77d2d5",
+            +    "web/components/ConnectCallsHub.tsx": "b0740b8e134cf5c0b5bf494ad77c89b9961e054166dcf0af5c0af5ba04fe36b3",
+                 "web/components/ConnectDynamicTheme.tsx": "ec8b82224c4e55023001757449834ecebff987baceaabfbf6925a9498b6ca2fc",
+                 "web/components/ConnectGalleryViewer.tsx": "14b5b547883fb48cff027b0bcb8acb72230c3c3d707c69424d523743912824d9",
+                 "web/components/ConnectHiddenMembers.tsx": "8fddffd939046b67f82a46bb5fe257ffe9b8e8299ecbf97f02135be6b28e10cb",
+            @@ -222,13 +222,13 @@
+                 "web/components/ConnectSplashScreen.tsx": "c445b84d86b8cf46eb1e1b5eed4af21e25ad2977c9afcbb51c7348d400a337f8",
+                 "web/components/ConnectUiCoordinator.tsx": "25cada3209eae2a037856cde9a5b80fc335a2703790ff7329184657985fcb40e",
+                 "web/components/ConnectWebPushDiagnostics.tsx": "334067493bb2639620234de2a7b17638b6d83cfe4445f8b4fda01a2111ed8632",
+            -    "web/components/InvitationCodes.tsx": "731591c12ee457309e46c5c03d86f4340a855bde8575b1a4f1b43651a9f700f0",
+            +    "web/components/InvitationCodes.tsx": "08ea6eae82ec9a28fb1b54b4d6467bb870984a1b60b268099a76bd0b0024ddcd",
+                 "web/components/InviteShareButton.tsx": "220bbcf84dd70f8b76388339e3e3a89304def7b94e4ff83ea301e48bf92ff804",
+                 "web/hybrid/NativeCallSurface.tsx": "66b3f69490db9d17e7bfde73d8a9bceb71aaeeb8b87a4263660249c5fc45fdda",
+                 "web/hybrid/android.css": "e7274226c8c9b15df65e5637a49bfc10d04569c2e45f5f83e0e2baaac9f1f99f",
+                 "web/hybrid/bridge-types.d.ts": "c72df93a0930448af7f42768e78924731360cc943eb2c2e1d0e0bae5c7634d40",
+                 "web/hybrid/main.tsx": "281588c80fe7f011f0e3a18fe8f1dc396bf93ad1bdcd53e4a1c4f57407f7c274",
+            -    "web/hybrid/runtime.ts": "0c9916cb3734e01d8e11e7a6db316e4d1a89f6e813a6b758f596f232d2c956bc",
+            +    "web/hybrid/runtime.ts": "3457527fc7b42bfdacc6676724049a9ca721a004b069d8fb1bf9c64d715f55b3",
+                 "web/hybrid/styles.d.ts": "35d26ea66c86da9701e4f4b467913481ffeae910761cea34c775c5dacb7f8eaa",
+                 "web/index.html": "444ae64cc7441459747a46f32855c3821b244fef5a16764c49e1632ed1d46eb8",
+                 "web/lib/android-sound-policy.ts": "eaa40aa4e619f60df61ebb116bf79293558661178ba8be9e2b24d78f22e1703d",
+            @@ -394,7 +394,7 @@
+                 "tests/pwa-logout-regression.test.cjs": "b42b16a7534d3acfee23aa5b6b1184630d7997e7a2955d12e6f6c1dce3adc7fa",
+                 "tests/installed-identity.test.cjs": "1aae6136012ac9de1879c25f1d1935c3cf65a5bdf96b7fcf4995df77c78af215",
+                 "tests/connect-ota-config-20261117.test.cjs": "61577e6cb6d982a3e703c1dacd80ef73589524c809e4ee810c0fed27039b91e8",
+            -    "tests/native-logout-fence.test.cjs": "35c340aa22bb38b40646e6020715d285d907e3a2d0002a00be969f322beb4979",
+            +    "tests/native-logout-fence.test.cjs": "d289d2a81a253f54b8ea36735982afd8bce15d6737308a2eb424ed1fde9293f7",
+                 "tests/settings-menu-groups.test.cjs": "d553cde232fae5be9b03c615e62250e649f631f043914e4fd394dc5b05f7a586",
+                 "tests/pwa-seamless-session.test.cjs": "b5d0fdeb801ef59964fe904fbdf9d72faca3889e4430db298b5c8e7cbc61f61f",
+                 "scripts/release/check-eas-channel.mjs": "89c5818c675846b7085a263cdd95c9c51006ece868b90edfaf9b1a7fc8298eda",
+            @@ -435,7 +435,10 @@
+                 "tests/android-reactions-ota.test.cjs": "24a7adcc0e911b2dc82fdbe97903de30d95429699498e5f24152ba230ce5f294",
+                 "web/lib/chat-sync-deadline.ts": "247149d27a8dfa50e54c626ed1db796503f6bb345dcd1056d37c035d38a6c0ff",
+                 "tests/android-voice-autoplay.test.cjs": "c3be903436f0ae202b73347e264d411f36da96ae098ff109edc2c2f41212fcc5",
+            -    "web/lib/android-voice-autoplay.ts": "863d12f09428187645572ff4b68aeefd4677311ea211346d3169710a7e92f8df"
+            +    "web/lib/android-voice-autoplay.ts": "863d12f09428187645572ff4b68aeefd4677311ea211346d3169710a7e92f8df",
+            +    "src/androidClientInfo.ts": "d1032a54eb71e9f4ed5c69dd933c38b29b6f81e438f7c429106bf7954c783c93",
+            +    "tests/android-client-info.test.cjs": "1f0307e2eb375547da7a54dd541b65e46061e61351a96c243e5b74fbac44d276",
+            +    "web/lib/connect-client-info.ts": "4b1af92d68e4c20edc1f492737bd3c643c5127e930b5b0b6f37551df9f9c9b4f"
+               },
+               "scopedPwaSources": {
+                 "runner": "9ef049d216414daa0e6100d842a10a982519eff6",
+            diff --git a/native/src/App.tsx b/native/src/App.tsx
+            index 7033d0d..0b0516b 100644
+            --- a/native/src/App.tsx
+            +++ b/native/src/App.tsx
+            @@ -6,6 +6,7 @@ import * as Crypto from 'expo-crypto';
+             import * as Clipboard from 'expo-clipboard';
+             import * as SecureStore from 'expo-secure-store';
+             import {readInstalledAppIdentity} from './installedAppIdentity';
+            +import {androidClientInfo} from './androidClientInfo';
+             import * as Updates from 'expo-updates';
+             import {downloadOtaWithNetworkRetry,isTransientOtaFailure} from './ConnectOtaNetwork';
+             import {checkConnectApkRelease,type ConnectApkCandidate} from './ConnectApkUpdates';
+            @@ -32,6 +33,12 @@ function HybridConnect(){
+               const recorder=useRef<ConnectHybridRecorderHandle>(null);
+               const web=useRef<WebView>(null);
+               const [initial,setInitial]=useState<{access_token:string;refresh_token:string}|null|undefined>(undefined);
+            +  const [clientInfo,setClientInfo]=useState<string|null>(null);
+            +  useEffect(()=>{
+            +    let alive=true;
+            +    void androidClientInfo.then(tag=>{if(alive)setClientInfo(tag);});
+            +    return()=>{alive=false;};
+            +  },[]);
+               const [ownerId,setOwnerId]=useState(''),[profiles,setProfiles]=useState<Profile[]>([]),[avatars,setAvatars]=useState<Record<string,string>>({});
+               useConnectNativeReadSync(ownerId);
+               const [failure,setFailure]=useState(''),[revision,setRevision]=useState(0);
+            @@ -368,8 +375,9 @@ function HybridConnect(){
+                 }
+                 finally{if(category)busy.current.delete(category);}
+               }
+            -  const source=useMemo(()=>initial===undefined?null:{html:pwa.replace('<head>','<head><script>window.__CONNECT_NONCE__='+JSON.stringify(nonce)+';window.__CONNECT_INITIAL_SESSION__='+JSON.stringify(initial)+';</script>'),baseUrl:CONNECT_ORIGIN+'/'},[initial,nonce]);
+            -  const injected=useMemo(()=>`window.__CONNECT_NONCE__=${JSON.stringify(nonce)};window.__CONNECT_INITIAL_SESSION__=${JSON.stringify(initial||null)};true;`,[initial,nonce]);
+            +  const clientInfoBoot=useMemo(()=>`Object.defineProperty(window,'__CONNECT_CLIENT_INFO__',{value:${JSON.stringify(clientInfo)}});`,[clientInfo]);
+            +  const source=useMemo(()=>initial===undefined||clientInfo===null?null:{html:pwa.replace('<head>','<head><script>window.__CONNECT_NONCE__='+JSON.stringify(nonce)+';window.__CONNECT_INITIAL_SESSION__='+JSON.stringify(initial)+';'+clientInfoBoot+'</script>'),baseUrl:CONNECT_ORIGIN+'/'},[initial,nonce,clientInfo,clientInfoBoot]);
+            +  const injected=useMemo(()=>`window.__CONNECT_NONCE__=${JSON.stringify(nonce)};window.__CONNECT_INITIAL_SESSION__=${JSON.stringify(initial||null)};${clientInfoBoot}true;`,[initial,nonce,clientInfoBoot]);
+               if(!source)return <View style={{flex:1,justifyContent:'center'}}><ActivityIndicator color="#ccd5df"/></View>;
+               if(failure)return <View style={{flex:1,justifyContent:'center',padding:24,gap:16}}><Text style={{color:'#fff'}}>{failure}</Text><Pressable onPress={()=>{loaded.current=false;seen.current.clear();queued.current=[];abortTransfers();setFailure('');setRevision(r=>r+1);}}><Text style={{color:'#cfd8e1'}}>Повторить</Text></Pressable></View>;
+               return <><ConnectHybridRecorder ref={recorder} onLevel={level=>send('record-level',level)} onRecordingChange={(recording,kind)=>{recordingActive.current=recording;send('record-state',{recording,kind});}}/><WebView ref={web} key={revision} source={source} style={{flex:1,backgroundColor:'#080b11'}}
+            diff --git a/native/src/androidClientInfo.ts b/native/src/androidClientInfo.ts
+            new file mode 100644
+            index 0000000..61ac8a2
+            --- /dev/null
+            +++ b/native/src/androidClientInfo.ts
+            @@ -0,0 +1,17 @@
+            +import {NativeModules} from 'react-native';
+            +import * as Updates from 'expo-updates';
+            +import {readInstalledAppIdentity} from './installedAppIdentity';
+            +import {formatAndroidClientInfo} from '../web/lib/connect-client-info';
+            +
+            +// Identity is local package metadata from the existing APK module, not an OTA manifest.
+            +// Bound the optional diagnostic lookup so an unavailable APK bridge cannot stall startup.
+            +const makeInfo=(version:unknown)=>formatAndroidClientInfo(version,Updates.updateId,Updates.isEmbeddedLaunch,__DEV__);
+            +let currentInfo=makeInfo(null);
+            +export const androidClientInfoNow=()=>currentInfo;
+            +export const androidClientInfo=new Promise<unknown>(resolve=>{
+            +  const timeout=setTimeout(()=>resolve(null),500);
+            +  void readInstalledAppIdentity(NativeModules.ConnectIncomingCallModule).then(
+            +    identity=>{clearTimeout(timeout);resolve(identity.version);},
+            +    ()=>{clearTimeout(timeout);resolve(null);},
+            +  );
+            +}).then(version=>(currentInfo=makeInfo(version)));
+            diff --git a/native/src/backend.ts b/native/src/backend.ts
+            index 05b786d..8f7e974 100644
+            --- a/native/src/backend.ts
+            +++ b/native/src/backend.ts
+            @@ -2,6 +2,8 @@ import 'react-native-url-polyfill/auto';
+             import {NativeModules} from 'react-native';
+             import * as SecureStore from 'expo-secure-store';
+             import { createClient } from '@supabase/supabase-js';
+            +import {androidClientInfoNow} from './androidClientInfo';
+            +import {tagSdkRequest} from '../web/lib/connect-client-info';
+             
+             const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://tpwkmoxxzjfdsqsomhhr.supabase.co';
+             export const PUBLIC_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_tAg8rPwuBNcA2iPF7voc2Q_vsKUpyZa';
+            @@ -43,7 +45,8 @@ function connectFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Res
+               const requested = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+               const rewritten = SUPABASE_URL && requested.startsWith(SUPABASE_URL + '/')
+                 ? CONNECT_URL + '/supabase/' + requested.slice(SUPABASE_URL.length + 1) : requested;
+            -  return fetch(rewritten, init);
+            +  if(rewritten===requested)return fetch(rewritten,init);
+            +  return fetch(rewritten,tagSdkRequest(requested,init,androidClientInfoNow(),SUPABASE_URL,CONNECT_URL));
+             }
+             
+             export const configured = Boolean(SUPABASE_URL && PUBLIC_KEY);
+            diff --git a/native/tests/android-client-info.test.cjs b/native/tests/android-client-info.test.cjs
+            new file mode 100644
+            index 0000000..294f235
+            --- /dev/null
+            +++ b/native/tests/android-client-info.test.cjs
+            @@ -0,0 +1,66 @@
+            +const {test}=require('node:test');
+            +const assert=require('node:assert/strict');
+            +const fs=require('node:fs');
+            +const path=require('node:path');
+            +const ts=require('typescript');
+            +const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+            +
+            +function loadHelper(){
+            + const source=read('web/lib/connect-client-info.ts');
+            + const exports={};
+            + new Function('exports',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(exports);
+            + return exports;
+            +}
+            +const OTA='01234567-89ab-cdef-0123-456789abcdef';
+            +const CLIENT_INFO=' connect-android/3.0.9 ota/'+OTA;
+            +const SUPABASE='https://project.supabase.co';
+            +const CONNECT='https://connect.example';
+            +
+            +test('installed APK version and running Expo update produce only allowlisted ASCII',()=>{
+            + const {formatAndroidClientInfo}=loadHelper();
+            + assert.equal(formatAndroidClientInfo('3.0.9',OTA,false,false),CLIENT_INFO);
+            + assert.equal(formatAndroidClientInfo('3.0.9',OTA,true,false),' connect-android/3.0.9 ota/embedded');
+            + assert.equal(formatAndroidClientInfo('3.0.9',OTA,true,true),' connect-android/3.0.9 ota/dev');
+            + assert.equal(formatAndroidClientInfo('bad\r\nAuthorization',null,false,false),' connect-android/unknown ota/unknown');
+            + assert.equal(formatAndroidClientInfo('3.0.9','</script>',false,false),' connect-android/3.0.9 ota/unknown');
+            +});
+            +
+            +test('Supabase SDK routes keep headers; adding a tag is idempotent and preserves input and options',()=>{
+            + const {tagSdkRequest}=loadHelper();
+            + const input=new Request(SUPABASE+'/rest/v1/messages',{method:'POST',headers:{'X-Client-Info':'supabase-js-web/2.57.0',Authorization:'Bearer fixture'},body:'fixture'});
+            + const signal=new AbortController().signal;
+            + const opts={cache:'no-store',signal};
+            + const tagged=tagSdkRequest(input,opts,CLIENT_INFO,SUPABASE,CONNECT);
+            + assert.equal(tagged.headers.get('x-client-info'),'supabase-js-web/2.57.0'+CLIENT_INFO);
+            + assert.equal(tagged.headers.get('authorization'),'Bearer fixture');
+            + assert.equal(input.headers.get('x-client-info'),'supabase-js-web/2.57.0');
+            + assert.equal(tagged.signal,signal);
+            + assert.equal(tagged.cache,'no-store');
+            + assert.equal(tagSdkRequest(input,tagged,CLIENT_INFO,SUPABASE,CONNECT),tagged);
+            + const rest=tagSdkRequest('/supabase/rest/v1/profiles',{headers:[['x-client-info','supabase-js-react-native/2.57.0 connect-android/3.0.8 ota/embedded']]},CLIENT_INFO,SUPABASE,CONNECT);
+            + assert.equal(rest.headers.get('x-client-info'),'supabase-js-react-native/2.57.0'+CLIENT_INFO);
+            +});
+            +
+            +test('ordinary web requests, unknown boot data or absent SDK headers are not modified',()=>{
+            + const {tagSdkRequest}=loadHelper();
+            + const opts={headers:{'X-Client-Info':'supabase-js-web/2.57.0'}};
+            + for(const target of ['/api/push/read','https://foreign.example/supabase/rest/v1/messages','https://project.supabase.co.foreign.example/rest/v1/messages'])
+            +  assert.equal(tagSdkRequest(target,opts,CLIENT_INFO,SUPABASE,CONNECT),opts);
+            + assert.equal(tagSdkRequest('/supabase/rest/v1/messages',opts,'script\r\n',SUPABASE,CONNECT),opts);
+            + assert.equal(tagSdkRequest('/supabase/rest/v1/messages',undefined,CLIENT_INFO,SUPABASE,CONNECT),undefined);
+            +});
+            +
+            +test('existing native APK and running update provide read-only boot data; both SDK transports stay behind logout fences',()=>{
+            + const native=read('src/androidClientInfo.ts'),app=read('src/App.tsx'),backend=read('src/backend.ts'),runtime=read('web/hybrid/runtime.ts');
+            + assert.match(native,/readInstalledAppIdentity\(NativeModules\.ConnectIncomingCallModule\)/);
+            + assert.match(native,/Updates\.updateId,Updates\.isEmbeddedLaunch,__DEV__/);
+            + assert.doesNotMatch(native,/Updates\.useUpdates|expoConfig|sessionId|deviceId/);
+            + assert.match(app,/Object\.defineProperty\(window,'__CONNECT_CLIENT_INFO__',\{value:/);
+            + assert.match(app,/source=useMemo\(\(\)=>initial===undefined\|\|clientInfo===null\?null:/);
+            + assert.match(app,/injectedJavaScriptBeforeContentLoaded=\{injected\}/);
+            + assert.match(backend,/if\(sessionBlocked\)[\s\S]*tagSdkRequest\(requested,init,androidClientInfoNow\(\)/);
+            + assert.doesNotMatch(backend,/await androidClientInfo/);
+            + assert.match(runtime,/window\.fetch=fencedSessionFetch\(window\.fetch\.bind\(window\)/);
+            + for(const file of ['web/app/page.tsx','web/hybrid/runtime.ts','web/components/ConnectCallBridge.tsx','web/components/ConnectCallsHub.tsx','web/components/InvitationCodes.tsx'])
+            +  assert.match(read(file),/tagWebSdkRequest\(input,init,(?:prefix|url|supabaseUrl)\)/,file);
+            +});
+            diff --git a/native/tests/native-logout-fence.test.cjs b/native/tests/native-logout-fence.test.cjs
+            index 73034f4..df03141 100644
+            --- a/native/tests/native-logout-fence.test.cjs
+            +++ b/native/tests/native-logout-fence.test.cjs
+            @@ -6,7 +6,7 @@ test('native logout blocks outgoing messages and removes both stored session cop
+              const secure={getItemAsync:async k=>store.get(k)??null,setItemAsync:async(k,v)=>{store.set(k,v);},deleteItemAsync:async k=>{events.push('secure-remove');store.delete(k);}};
+              const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+              const exports={};let options;
+            - Function('require','exports','fetch','process',js)(name=>name==='react-native'?{NativeModules:{ConnectCallCoordinator:nativeAuth}}:name==='expo-secure-store'?secure:name==='@supabase/supabase-js'?{createClient:(_url,_key,o)=>{options=o;return {};}}:{},exports,async()=>{net++;return {};},{env:{}});
+            + Function('require','exports','fetch','process',js)(name=>name==='react-native'?{NativeModules:{ConnectCallCoordinator:nativeAuth}}:name==='expo-secure-store'?secure:name==='@supabase/supabase-js'?{createClient:(_url,_key,o)=>{options=o;return {};}}:name==='./androidClientInfo'?{androidClientInfoNow:()=> ' connect-android/3.0.9 ota/dev'}:name==='../web/lib/connect-client-info'?{tagSdkRequest:(_input,init)=>init}:{},exports,async()=>{net++;return {};},{env:{}});
+              assert.equal(typeof exports.lockNativeSession,'function');
+              await options.auth.storage.setItem('sb-tpwkmoxxzjfdsqsomhhr-auth-token','old');
+              const lock=exports.lockNativeSession(async()=>{events.push('wipe');});
+            diff --git a/native/web/app/page.tsx b/native/web/app/page.tsx
+            index 3a0efe5..0f729b6 100644
+            --- a/native/web/app/page.tsx
+            +++ b/native/web/app/page.tsx
+            @@ -43,6 +43,7 @@ import { STICKER_PACKS, stickerFromBody, stickerBody, stickerUrl, type StickerPa
+             import { loadWallpaper, saveWallpaper, clearWallpaper } from '../lib/wallpaper';
+             
+             import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+            +import {tagWebSdkRequest} from '../lib/connect-client-info';
+             import { createClient, type User } from '@supabase/supabase-js';
+             import * as tus from 'tus-js-client';
+             import type { FormEvent, TouchEvent, KeyboardEvent as ReactKeyboardEvent, CSSProperties } from 'react';
+            @@ -58,7 +59,7 @@ const supabaseFetch: typeof fetch = (input, init) => {
+                 ? window.location.origin + '/supabase/' + original.slice(supabaseUrl.length + 1)
+                 : original;
+               // Preserve headers, method and body when the SDK passes a Request object.
+            -  return fetch(input instanceof Request ? new Request(proxied, input) : proxied, init);
+            +  return fetch(input instanceof Request ? new Request(proxied, input) : proxied, tagWebSdkRequest(input,init,supabaseUrl));
+             };
+             // Signed media URLs are used directly by <img>, <audio>, <video> and fetch().
+             // The SDK custom fetch cannot intercept those browser requests, so route them
+            diff --git a/native/web/components/ConnectCallBridge.tsx b/native/web/components/ConnectCallBridge.tsx
+            index e478cb2..7708ecc 100644
+            --- a/native/web/components/ConnectCallBridge.tsx
+            +++ b/native/web/components/ConnectCallBridge.tsx
+            @@ -2,6 +2,7 @@
+             
+             import { useEffect, useMemo, useState } from 'react';
+             import { createPortal } from 'react-dom';
+            +import {tagWebSdkRequest} from '../lib/connect-client-info';
+             import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+             import { ConnectCallButton } from './ConnectAudioCalls';
+             import ConnectAudioCalls from '../hybrid/NativeCallSurface';
+            @@ -21,7 +22,7 @@ const bridgeFetch: typeof fetch = (input, init) => {
+               const target = shouldProxy && original.startsWith(supabaseUrl + '/')
+                 ? window.location.origin + '/supabase/' + original.slice(supabaseUrl.length + 1)
+                 : original;
+            -  return fetch(input instanceof Request ? new Request(target, input) : target, init);
+            +  return fetch(input instanceof Request ? new Request(target, input) : target, tagWebSdkRequest(input,init,supabaseUrl));
+             };
+             
+             function readChatHeader(): { root: Element | null; header: Element | null; name: string } {
+            diff --git a/native/web/components/ConnectCallsHub.tsx b/native/web/components/ConnectCallsHub.tsx
+            index 4dcb0f4..19a58e6 100644
+            --- a/native/web/components/ConnectCallsHub.tsx
+            +++ b/native/web/components/ConnectCallsHub.tsx
+            @@ -5,6 +5,7 @@ import {nativeCallJournal} from '../lib/call-journal';
+             import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+             import { chatSyncDeadline } from '../lib/chat-sync-deadline';
+             import { createPortal } from 'react-dom';
+            +import {tagWebSdkRequest} from '../lib/connect-client-info';
+             import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+             import ConnectCallAvatar, { loadCallAvatarUrls } from './ConnectCallAvatar';
+             
+            @@ -32,7 +33,7 @@ const proxyFetch: typeof fetch = (input, init) => {
+               const target = proxy && url.startsWith(supabaseUrl + '/')
+                 ? window.location.origin + '/supabase/' + url.slice(supabaseUrl.length + 1)
+                 : url;
+            -  return fetch(input instanceof Request ? new Request(target, input) : target, init);
+            +  return fetch(input instanceof Request ? new Request(target, input) : target, tagWebSdkRequest(input,init,supabaseUrl));
+             };
+             
+             function CallIcon({ outgoing = false, size = 24 }: { outgoing?: boolean; size?: number }) {
+            diff --git a/native/web/components/InvitationCodes.tsx b/native/web/components/InvitationCodes.tsx
+            index a3a2fee..bc667c0 100644
+            --- a/native/web/components/InvitationCodes.tsx
+            +++ b/native/web/components/InvitationCodes.tsx
+            @@ -2,13 +2,14 @@
+             
+             import { useEffect, useState } from 'react';
+             import ConnectInterfaceIcon from './ConnectInterfaceIcon';
+            +import {tagWebSdkRequest} from '../lib/connect-client-info';
+             import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+             
+             type Invite = { id:string;email:string;created_at:string;expires_at:string;redeemed_at:string|null;revoked_at:string|null;invite_type:'normal'|'hidden' };
+             const url=process.env.NEXT_PUBLIC_SUPABASE_URL||'';
+             const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||'';
+             let auth:SupabaseClient|null=null;
+            -function client(){if(!auth&&url&&key)auth=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{fetch:(input,init)=>{const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;const proxied=typeof window!=='undefined'&&window.location.hostname==='connect-chat.duckdns.org'&&raw.startsWith(url+'/')?'/supabase'+raw.slice(url.length):raw;return fetch(proxied,init)}}});return auth;}
+            +function client(){if(!auth&&url&&key)auth=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{fetch:(input,init)=>{const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;const proxied=typeof window!=='undefined'&&window.location.hostname==='connect-chat.duckdns.org'&&raw.startsWith(url+'/')?'/supabase'+raw.slice(url.length):raw;return fetch(proxied,tagWebSdkRequest(input,init,url))}}});return auth;}
+             const panel:React.CSSProperties={position:'fixed',inset:0,zIndex:99999,background:'rgba(0,0,0,.8)',display:'flex',alignItems:'center',justifyContent:'center',padding:16};
+             const card:React.CSSProperties={width:'100%',maxWidth:420,maxHeight:'85vh',overflowY:'auto',background:'#171c27',color:'#fff',borderRadius:'var(--connect-invite-frame-radius,18px)',padding:22,boxShadow:'var(--connect-invite-shadow,0 12px 60px #0009)'};
+             const field:React.CSSProperties={display:'block',width:'100%',padding:13,borderRadius:'var(--connect-invite-control-radius,10px)',background:'#262d3a',color:'#fff',border:'1px solid #454b59',fontSize:16,boxSizing:'border-box',margin:'12px 0'};
+            diff --git a/native/web/hybrid/runtime.ts b/native/web/hybrid/runtime.ts
+            index 9151f31..91444ab 100644
+            --- a/native/web/hybrid/runtime.ts
+            +++ b/native/web/hybrid/runtime.ts
+            @@ -1,4 +1,5 @@
+             import {fencedSessionFetch} from '../lib/session-network-fence';
+            +import {tagWebSdkRequest} from '../lib/connect-client-info';
+             import {setMissedActiveCall} from '../lib/call-missed';
+             import type {} from './bridge-types';
+             import {createClient} from '@supabase/supabase-js';
+            @@ -10,6 +11,7 @@ type Result={id:string;ok:boolean;result?:unknown;error?:string};
+             declare global {interface Window {
+               ReactNativeWebView?:{postMessage:(data:string)=>void};
+               __CONNECT_NONCE__?:string;
+            +  readonly __CONNECT_CLIENT_INFO__?:string;
+               __CONNECT_INITIAL_SESSION__?:{access_token:string;refresh_token:string}|null;
+               __connectReceive?:(type:string,data:any)=>void;
+               __connectNativeCall?:any;
+            @@ -109,7 +111,7 @@ const client=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT
+                 const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;
+                 const prefix=process.env.NEXT_PUBLIC_SUPABASE_URL!;
+                 const target=raw.startsWith(prefix+'/')?'/supabase'+raw.slice(prefix.length):raw;
+            -    return fetch(input instanceof Request?new Request(new URL(target,location.origin),input):target,init);
+            +    return fetch(input instanceof Request?new Request(new URL(target,location.origin),input):target,tagWebSdkRequest(input,init,prefix));
+               }},
+             });
+             type NativeSession={access_token:string;refresh_token:string}|null;
+            diff --git a/native/web/lib/connect-client-info.ts b/native/web/lib/connect-client-info.ts
+            new file mode 100644
+            index 0000000..2fa4f42
+            --- /dev/null
+            +++ b/native/web/lib/connect-client-info.ts
+            @@ -0,0 +1,38 @@
+            +/** A release-level label, never an identity. Keep both pieces bounded and ASCII. */
+            +const apkVersion=/^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
+            +const updateId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+            +const connectSuffix=/ connect-android\/(?:\d{1,5}\.\d{1,5}\.\d{1,5}|unknown) ota\/(?:embedded|dev|unknown|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+            +
+            +export function formatAndroidClientInfo(installed:unknown,runningUpdate:unknown,isEmbedded:boolean,isDev:boolean):string {
+            +  const apk=typeof installed==='string'&&apkVersion.test(installed)?installed:'unknown';
+            +  const ota=isDev?'dev':isEmbedded?'embedded':
+            +    typeof runningUpdate==='string'&&updateId.test(runningUpdate)?runningUpdate.toLowerCase():'unknown';
+            +  return ' connect-android/'+apk+' ota/'+ota;
+            +}
+            +
+            +/** Preserve every existing header and do not touch requests outside Supabase SDK routes. */
+            +export function tagSdkRequest(input:RequestInfo|URL,init:RequestInit|undefined,tag:unknown,supabase:string,origin:string):RequestInit|undefined {
+            +  if(typeof tag!=='string'||tag.match(connectSuffix)?.[0]!==tag)return init;
+            +  try {
+            +    const raw=typeof input==='string'?input:input instanceof URL?input.toString():input.url;
+            +    const url=new URL(raw,origin);
+            +    const path=url.origin===new URL(supabase).origin?url.pathname:
+            +      url.origin===new URL(origin).origin&&url.pathname.startsWith('/supabase/')?url.pathname.slice('/supabase'.length):'';
+            +    if(!/^\/(?:rest|auth|storage|functions|graphql)\/v1(?:\/|$)/.test(path))return init;
+            +    const headers=new Headers(init?.headers??(typeof Request!=='undefined'&&input instanceof Request?input.headers:undefined));
+            +    const previous=headers.get('X-Client-Info');
+            +    if(!previous)return init;
+            +    const next=previous.replace(connectSuffix,'')+tag;
+            +    if(next===previous)return init;
+            +    headers.set('X-Client-Info',next);
+            +    return {...init,headers};
+            +  } catch {
+            +    // Telemetry must not be a prerequisite for the existing request.
+            +    return init;
+            +  }
+            +}
+            +
+            +export function tagWebSdkRequest(input:RequestInfo|URL,init:RequestInit|undefined,supabase:string):RequestInit|undefined {
+            +  if(typeof window==='undefined')return init;
+            +  return tagSdkRequest(input,init,(window as Window & {readonly __CONNECT_CLIENT_INFO__?:string}).__CONNECT_CLIENT_INFO__,supabase,window.location.origin);
+            +}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "3b02941b6aeadb8e072e589c40e8e1a419070249"
+          patch="$RUNNER_TEMP/connect-android-client-info-ota.patch"
+          printf '%s' "$CONNECT_RUNNER_PATCH" > "$patch"
+          echo "75e0c1ab27546d0e4d08eb0efa192d7a395fe99dd1d1098f33afddcaea857c91  $patch" | sha256sum --check
+          sha256sum --check <<'EXPECTED_BASE'
+          0cbd9cc4126df22bbeebe1a999af8b869cc6adf1dc40601f43144ae65f6ce14d  native/PARITY_SOURCE_LOCK.json
+          422baf649243e32ecc75170c5e7950e4b0b1320c6a1494e8025ac0dad26ace53  native/src/App.tsx
+          9f02acb67196db9b14c268db1a8e33aea8683afddce97cd27eaf7843b4244402  native/src/backend.ts
+          35c340aa22bb38b40646e6020715d285d907e3a2d0002a00be969f322beb4979  native/tests/native-logout-fence.test.cjs
+          5461eda4968b3edecf4b1524c975fe3d1ded9477e854a51646db90f7d2a1c2f4  native/web/app/page.tsx
+          615abeb67037e45bd0811c451d40d57531cfa41e783dd70a26c4e74df5ca0839  native/web/components/ConnectCallBridge.tsx
+          71dfd7f7816def9ea9642245db60b9f10ec6fd10bdd29bedcc6ea002ce2bd1d3  native/web/components/ConnectCallsHub.tsx
+          731591c12ee457309e46c5c03d86f4340a855bde8575b1a4f1b43651a9f700f0  native/web/components/InvitationCodes.tsx
+          0c9916cb3734e01d8e11e7a6db316e4d1a89f6e813a6b758f596f232d2c956bc  native/web/hybrid/runtime.ts
+          EXPECTED_BASE
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          sha256sum --check <<'EXPECTED_RESULT'
+          698336d4fe887b4f8e77d16e89652e5e4395c86338b2704da5809e29557b8662  native/PARITY_SOURCE_LOCK.json
+          9caf6a2fc2cfaf44ceb6c8beb49edb4e2eaa89bcda169e520b1949497c733f44  native/src/App.tsx
+          d1032a54eb71e9f4ed5c69dd933c38b29b6f81e438f7c429106bf7954c783c93  native/src/androidClientInfo.ts
+          dcc0881329c4fc7b7a9f5593ff2fa4107758ef0aaa0d518fbf167c4556f9becb  native/src/backend.ts
+          1f0307e2eb375547da7a54dd541b65e46061e61351a96c243e5b74fbac44d276  native/tests/android-client-info.test.cjs
+          d289d2a81a253f54b8ea36735982afd8bce15d6737308a2eb424ed1fde9293f7  native/tests/native-logout-fence.test.cjs
+          ed28f22e18750236aaf054f0008b72664aa86556d84898380fd7f32025db08e1  native/web/app/page.tsx
+          6ed8b4a8bad439249f01c03965457390666f362c2ac74b2ed08ec912bf77d2d5  native/web/components/ConnectCallBridge.tsx
+          b0740b8e134cf5c0b5bf494ad77c89b9961e054166dcf0af5c0af5ba04fe36b3  native/web/components/ConnectCallsHub.tsx
+          08ea6eae82ec9a28fb1b54b4d6467bb870984a1b60b268099a76bd0b0024ddcd  native/web/components/InvitationCodes.tsx
+          3457527fc7b42bfdacc6676724049a9ca721a004b069d8fb1bf9c64d715f55b3  native/web/hybrid/runtime.ts
+          4b1af92d68e4c20edc1f492737bd3c643c5127e930b5b0b6f37551df9f9c9b4f  native/web/lib/connect-client-info.ts
+          EXPECTED_RESULT
+          git diff --cached --check
+      - name: Check web UI, regressions and the published APK compatibility
+        working-directory: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          node scripts/check-parity-source.mjs
+          mkdir -p "$RUNNER_TEMP/connect-baseline"
+          gh release download connect-android-v3.0.9-b27 --repo "$GITHUB_REPOSITORY" --pattern CONNECT-NATIVE-BASELINE.json --dir "$RUNNER_TEMP/connect-baseline"
+          node scripts/release/validate.mjs ota "$RUNNER_TEMP/connect-baseline/CONNECT-NATIVE-BASELINE.json"
+          npm run build:web
+          npm run typecheck:web
+          npm run typecheck
+          npx --no-install playwright-core install --with-deps chromium
+          export CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")"
+          test -x "$CHROMIUM_PATH"
+          node --test tests/android-client-info.test.cjs tests/native-logout-fence.test.cjs tests/web-logout-fence.test.cjs
+          npm test
+      - name: Commit only the verified OTA sources and start the existing release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --cached --check
+          diff <(printf '%s\n' native/PARITY_SOURCE_LOCK.json native/src/App.tsx native/src/androidClientInfo.ts native/src/backend.ts native/tests/android-client-info.test.cjs native/tests/native-logout-fence.test.cjs native/web/app/page.tsx native/web/components/ConnectCallBridge.tsx native/web/components/ConnectCallsHub.tsx native/web/components/InvitationCodes.tsx native/web/hybrid/runtime.ts native/web/lib/connect-client-info.ts) <(git diff --cached --name-only)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat(android): label SDK requests with running app versions"
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          gh workflow run connect-android-parity-release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f mode=ota -f previous_release=connect-android-v3.0.9-b27 \
+            -f 'message=Connect Android: APK and OTA SDK diagnostic labels'
