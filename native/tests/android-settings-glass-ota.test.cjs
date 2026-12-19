@@ -119,3 +119,43 @@ test('Android chat and profile bars use the dock pill; profile cards share its s
     }
   } finally {await browser.close();}
 });
+
+test('Android journal rounds every call card like Contacts and keeps redial tappable', async () => {
+  const {posix}=require('node:path');
+  const css = [...read('hybrid/main.tsx').matchAll(/import '([^']+\.css)';/g)]
+    .map(([,name])=>read(posix.normalize('hybrid/'+name))).join('\n');
+  const component = read('components/ConnectCallsHub.tsx');
+  assert.match(component,/connect-call-history-screen connect-pwa-call-journal/);
+  const calls = component.match(/<style>\{\x60([\s\S]*?)\x60\}<\/style>/)?.[1];
+  assert.ok(calls,'include call journal component styles');
+  const row = `<div class="connect-call-history-item"><span class="connect-call-history-avatar">А</span>
+    <div class="connect-call-history-details"><strong>Контакт</strong><small>Исходящий · 0:11</small></div>
+    <div class="connect-call-history-actions"><div class="connect-call-history-date"><time>19 дек. 2026 г.</time><span>10:00</span></div>
+    <button class="connect-call-redial" aria-label="Перезвонить">☎</button></div></div>`;
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+  try {
+    for(const [width,theme] of [[320,'dark'],[390,'light']]) {
+      const page = await browser.newPage({viewport:{width,height:820},hasTouch:true,isMobile:true});
+      await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}\n${calls}</style>
+        <main class="connect-app ${theme}" data-connect-pwa-list-parity="true" style="--accent:#198f78">
+          <div class="main-view"><section class="connect-call-history-screen connect-pwa-call-journal">
+            <div class="connect-call-history-scroll"><div class="connect-call-history-list">${row.repeat(3)}</div></div>
+          </section></div><nav class="bottom-nav"></nav>
+        </main>`);
+      const cards = page.locator('.connect-call-history-item');
+      const corners = await cards.evaluateAll(els=>els.map(el=>{
+        const s=getComputedStyle(el);
+        return ['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius'].map(k=>parseFloat(s[k]));
+      }));
+      assert.deepEqual(corners,[[32,32,32,32],[32,32,32,32],[32,32,32,32]]);
+      const boxes = await Promise.all([0,1,2].map(i=>cards.nth(i).boundingBox()));
+      assert.deepEqual(boxes.slice(1).map((box,i)=>box.y-boxes[i].y-boxes[i].height),[6,6]);
+      assert.ok(boxes.every(box=>box.x>=0&&box.x+box.width<=width));
+      const redial = page.getByRole('button',{name:'Перезвонить'}).nth(1);
+      await redial.evaluate(el=>el.addEventListener('click',()=>el.dataset.clicked='yes'));
+      await redial.tap({timeout:2000});
+      assert.equal(await redial.getAttribute('data-clicked'),'yes');
+      await page.close();
+    }
+  } finally {await browser.close();}
+});

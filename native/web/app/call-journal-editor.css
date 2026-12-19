@@ -49,8 +49,10 @@
 /* CONNECT_PWA_LIST_PARITY_GESTURE_V1_20261114 — Calls list matches Contact cards. */
 .connect-app[data-connect-pwa-list-parity="true"] .connect-pwa-call-journal .connect-call-history-list {
   border:0;
-  border-radius:var(--connect-pwa-frame-radius,32px);
-  overflow:hidden;
+  display:grid;
+  gap:6px;
+  border-radius:0;
+  overflow:visible;
   background:transparent;
   box-shadow:none;
 }
@@ -58,6 +60,7 @@
   min-height:66px;
   padding:8px 9px;
   gap:12px;
+  border-radius:var(--connect-pwa-frame-radius,32px);
   border-bottom:1px solid var(--glass-stroke);
   background:linear-gradient(120deg,rgba(37,54,78,.35),rgba(25,35,53,.20));
   -webkit-backdrop-filter:blur(14px);
