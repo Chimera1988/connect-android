@@ -1,0 +1,267 @@
+name: Connect Android | Install chat date separators
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/connect-android-chat-date-separators-main.yml]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: connect-android-chat-date-separators-main
+  cancel-in-progress: false
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  verify-and-install:
+    if: github.repository == 'Chimera1988/connect-android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: test -s native/package-lock.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - name: Apply exact reviewed patch
+        env:
+          CONNECT_PATCH: |2
+            diff --git a/native/PARITY_SOURCE_LOCK.json b/native/PARITY_SOURCE_LOCK.json
+            index fc1c293779d1a896bea4cfbe1d4453c938ab3a3c..5342b6aacec056f5aaa260533ce29822d11863f9 100644
+            --- a/native/PARITY_SOURCE_LOCK.json
+            +++ b/native/PARITY_SOURCE_LOCK.json
+            @@ -201,9 +201,9 @@
+                 "web/app/connect-splash.css": "f7974c4c5d713dfbd8df956a27e47310f68cd8398c6293fa5d45e44601f3a2ff",
+                 "web/app/connect-unified-chat.css": "48e7eea81b435f538434da2aba9b27e10099cff4c295d1c1a4ff4011634e4177",
+                 "web/app/globals.css": "a640ffb1e571d836e844a1960835f30870e32d9028c2775777db561349d1ec59",
+            -    "web/app/liquid-glass.css": "3bb94320941664c98a189a238ba595dd36787ee1c17cb1cf3f4c05ab0ffbb40e",
+            +    "web/app/liquid-glass.css": "4a91b838ccc131bd473b808fd4fdd9c299501ddf1d72133d003bff15d237369b",
+                 "web/app/music-system.css": "785aa2a3f387ea0fe71892549dd1fec493b5c0f37f642e3079828889d7f3e367",
+            -    "web/app/page.tsx": "ed28f22e18750236aaf054f0008b72664aa86556d84898380fd7f32025db08e1",
+            +    "web/app/page.tsx": "970cd30f5de70262d92427b40ed067e2a51e0f905af5b5b652e5375c7be15f2f",
+                 "web/app/profile-media.css": "0115f2ccd489a4a362a58313e5da9921c895bbe821dc67866fb91918d79cb5e2",
+                 "web/components/ConnectAudioCalls.tsx": "0bff49a614c443ceb53e3a454837987b6b720b0c340c25d980b8361a7e75c58e",
+                 "web/components/ConnectCacheSettings.tsx": "d5e27bf0827b4e913de7663491da6e16edfd414701a7be1140297748f780f0ab",
+            @@ -434,11 +434,13 @@
+                 "web/lib/use-message-reactions.ts": "bc1181a81b26dddb9ef34c92691f104334c75c95ff6d69102b468ab8775ffddb",
+                 "tests/android-reactions-ota.test.cjs": "24a7adcc0e911b2dc82fdbe97903de30d95429699498e5f24152ba230ce5f294",
+                 "web/lib/chat-sync-deadline.ts": "247149d27a8dfa50e54c626ed1db796503f6bb345dcd1056d37c035d38a6c0ff",
+            -    "tests/android-voice-autoplay.test.cjs": "c3be903436f0ae202b73347e264d411f36da96ae098ff109edc2c2f41212fcc5",
+            +    "tests/android-voice-autoplay.test.cjs": "515e500977cda5595e6f0a90caf28fdcca5be24900d0297e11b3859c147c0147",
+                 "web/lib/android-voice-autoplay.ts": "863d12f09428187645572ff4b68aeefd4677311ea211346d3169710a7e92f8df",
+                 "src/androidClientInfo.ts": "d1032a54eb71e9f4ed5c69dd933c38b29b6f81e438f7c429106bf7954c783c93",
+                 "tests/android-client-info.test.cjs": "1f0307e2eb375547da7a54dd541b65e46061e61351a96c243e5b74fbac44d276",
+            -    "web/lib/connect-client-info.ts": "4b1af92d68e4c20edc1f492737bd3c643c5127e930b5b0b6f37551df9f9c9b4f"
+            +    "web/lib/connect-client-info.ts": "4b1af92d68e4c20edc1f492737bd3c643c5127e930b5b0b6f37551df9f9c9b4f",
+            +    "web/lib/message-day-divider.ts": "dd61b2880b878518a769dcbb96b9e3fdafc0768495454025491e12934f8267d4",
+            +    "tests/message-day-divider.test.cjs": "d006847269bfa040b72b3fa9c444200bcaa5eb45e901d1424b5a18d71a1fc5d3"
+               },
+               "scopedPwaSources": {
+                 "runner": "9ef049d216414daa0e6100d842a10a982519eff6",
+            diff --git a/native/tests/android-voice-autoplay.test.cjs b/native/tests/android-voice-autoplay.test.cjs
+            index 71b40f50f3ea066064487b6a7de84d2990bcf4e5..507e1417d86e372150b5b42e8529b42163f6c9a0 100644
+            --- a/native/tests/android-voice-autoplay.test.cjs
+            +++ b/native/tests/android-voice-autoplay.test.cjs
+            @@ -20,7 +20,7 @@ test('real audio advances to the next voice but not after text, backgrounding, o
+               try {
+                 const page=await browser.newPage();
+                 const row=(id,day='')=>`<div class="message-day-group">${day}<audio data-connect-queued-voice id="${id}" preload="none"></audio><button id="play-${id}">${id}</button></div>`;
+            -    await page.setContent('<section class="message-stream">'+row('a')+row('b')+'<div class="message-day-group">Текст</div>'+row('c')+row('d')+row('e','<span class="date-separator">Завтра</span>')+'</section>');
+            +    await page.setContent('<section class="message-stream">'+row('a')+row('b')+'<div class="message-day-group">Текст</div>'+row('c')+row('d')+row('e','<div class="date-separator connect-message-date" role="separator" aria-label="Завтра"><span><time dateTime="2026-12-21">Завтра</time></span></div>')+'</section>');
+                 await page.addScriptTag({content:'var exports={};\n'+bundle});
+                 await page.evaluate(()=>{
+                   const sample=new ArrayBuffer(4044),v=new DataView(sample);
+            @@ -46,6 +46,11 @@ test('real audio advances to the next voice but not after text, backgrounding, o
+                 await page.click('#play-c');
+                 await page.waitForFunction(()=>window.ended.includes('c'));
+                 assert.deepEqual(await page.evaluate(()=>window.played),['a','b','c']);
+            +    await page.evaluate(()=>{window.foreground=true;});
+            +    await page.click('#play-d');
+            +    await page.waitForFunction(()=>window.ended.includes('d'));
+            +    assert.deepEqual(await page.evaluate(()=>window.played),['a','b','c','d']);
+            +    assert.equal(await page.locator('#e').evaluate(audio=>audio.paused),true);
+                 assert.equal(await page.evaluate(()=>{
+                   const audio=document.querySelector('#c');
+                   document.querySelector('.message-stream').remove();
+            diff --git a/native/tests/message-day-divider.test.cjs b/native/tests/message-day-divider.test.cjs
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..b1e0f35088980711f774958a5f7bd62434fe96f3
+            --- /dev/null
+            +++ b/native/tests/message-day-divider.test.cjs
+            @@ -0,0 +1,40 @@
+            +const {test}=require('node:test');
+            +const assert=require('node:assert/strict');
+            +const fs=require('node:fs');
+            +const ts=require('typescript');
+            +const read=path=>fs.readFileSync('web/'+path,'utf8');
+            +const loaded={};
+            +const {outputText}=ts.transpileModule(read('lib/message-day-divider.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}});
+            +new Function('exports',outputText)(loaded);
+            +const {messageDayDivider}=loaded;
+            +const zone=(t,tz)=>{const saved=process.env.TZ;process.env.TZ=tz;t.after(()=>{if(saved===undefined)delete process.env.TZ;else process.env.TZ=saved;});};
+            +
+            +test('first loaded message gets a date, local midnight splits even within the same UTC day, same-day prepend moves rather than duplicates it',t=>{
+            +  zone(t,'Europe/Moscow');
+            +  const now=Date.parse('2026-12-20T08:00:00Z');
+            +  const previous='2026-12-19T20:55:00Z',current='2026-12-19T21:05:00Z',earlier='2026-12-19T21:02:00Z';
+            +  assert.deepEqual(messageDayDivider(current,undefined,now),{day:'2026-12-20',label:'Сегодня'});
+            +  assert.deepEqual(messageDayDivider(current,previous,now),{day:'2026-12-20',label:'Сегодня'});
+            +  assert.deepEqual(messageDayDivider(previous,undefined,now),{day:'2026-12-19',label:'Вчера'});
+            +  assert.equal(messageDayDivider(current,earlier,now),null);
+            +  assert.equal(messageDayDivider('bad date',previous,now),null);
+            +});
+            +test('calendar yesterday survives a DST change; only past years need a year in the label',t=>{
+            +  zone(t,'America/Los_Angeles');
+            +  const now=Date.parse('2026-03-08T07:20:00-07:00');
+            +  assert.deepEqual(messageDayDivider('2026-03-07T07:30:00-08:00',undefined,now),{day:'2026-03-07',label:'Вчера'});
+            +  assert.match(messageDayDivider('2025-12-28T07:30:00-08:00',undefined,now).label,/2025/);
+            +  assert.doesNotMatch(messageDayDivider('2026-02-01T07:30:00-08:00',undefined,now).label,/2026/);
+            +});
+            +test('date is accessible and does not change keyed scroll anchors or unread markers',()=>{
+            +  const page=read('app/page.tsx');
+            +  const css=read('app/liquid-glass.css');
+            +  assert.match(page,/messageDayDivider\(m\.created_at,visibleMessages\[index-1\]\?\.created_at,clock\)/);
+            +  const start=page.indexOf('id={"msg-"+m.id} className="message-day-group"');
+            +  assert.ok(start>0);
+            +  const wrapper=page.slice(start,start+1000);
+            +  assert.match(wrapper,/Новые сообщения/);
+            +  assert.match(wrapper,/className="date-separator connect-message-date" role="separator" aria-label=\{divider.label\}/);
+            +  assert.match(wrapper,/<time dateTime=\{divider.day\}>\{divider.label\}<\/time>/);
+            +  assert.match(css,/\.date-separator\.connect-message-date span\s*\{[^}]*background: var\(--panel\);[^}]*color: var\(--text\)/);
+            +});
+            diff --git a/native/web/app/liquid-glass.css b/native/web/app/liquid-glass.css
+            index ed1fe0aeb358bf46cfb3d4db69c9200e30a6b802..1c71226388025344a552a9c6103416b7733ea88f 100644
+            --- a/native/web/app/liquid-glass.css
+            +++ b/native/web/app/liquid-glass.css
+            @@ -213,11 +213,14 @@
+               background: linear-gradient(135deg, rgba(47, 62, 80, .95), rgba(27, 39, 54, .90));
+               box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+             }
+            -.connect-app .date-separator span {
+            -  background: rgba(34, 48, 63, .68);
+            -  border-color: var(--glass-stroke);
+            -  -webkit-backdrop-filter: blur(12px);
+            -  backdrop-filter: blur(12px);
+            +.connect-app .date-separator.connect-message-date span {
+            +  background: var(--panel);
+            +  border-color: var(--border);
+            +  color: var(--text);
+            +  font-size: 12px;
+            +  line-height: 1.2;
+            +  font-weight: 650;
+            +  box-shadow: 0 1px 5px #0003;
+             }
+             .connect-app .theme-buttons button,
+             .connect-app .compose-line input {
+            diff --git a/native/web/app/page.tsx b/native/web/app/page.tsx
+            index 0f729b6606ce9bfd93b4681768a67178ec8969d5..c2eea6a9ba3c1e52d15890825f74c1d47a80b1cc 100644
+            --- a/native/web/app/page.tsx
+            +++ b/native/web/app/page.tsx
+            @@ -21,6 +21,7 @@ import {readChatWave, prewarmChatWave, getHotChatPoster, rememberChatPoster, for
+             import { prefetchCachedMedia, prefetchChatAudio, prefetchStickerWebp } from '../lib/media-cache'; // CONNECT_PWA_CHAT_SPEED_STICKER_VOICE_V1_20261115
+             import { readChatHistory, prewarmChatHistory, readOlderChatHistory, readNewerChatHistory, writeChatHistory, wipeChatHistory, dropCachedMessage, dropCachedMessageById, wipeUserHistory } from '../lib/chat-history-cache';
+             import {compareChatMessages,chatTimeKey} from '../lib/chat-order';
+            +import {messageDayDivider} from '../lib/message-day-divider';
+             import {playNextAndroidVoice,registerAndroidVoice} from '../lib/android-voice-autoplay';
+             import { makePhotoPreview, photoPreviewPath, supportsPhotoPreview } from '../lib/chat-thumbnails';
+             import { connectOptimizeMedia } from '../lib/connect-media-optimizer'; // CONNECT_PWA_SAFE_MEDIA_OPTIMIZATION_V1_20261115
+            @@ -3692,10 +3693,11 @@ export default function Home() {
+                               const mine = m.sender_id === user.id;
+                               const reactionPills = !selectionMode && canReact(m) ? reactions.groups.get(m.id) : undefined;
+                               const replied = m.reply_to ? visibleMessages.find(x => x.id === m.reply_to) : undefined;
+            +                  const divider=messageDayDivider(m.created_at,visibleMessages[index-1]?.created_at,clock);
+                               return <div key={m.id} id={"msg-"+m.id} className="message-day-group">
+                                 {chatReadingEntry?.chatId === activeChat && chatReadingEntry.firstUnreadId === m.id
+                                   && <div className="connect-new-messages" role="separator"><span>Новые сообщения</span></div>}
+            -                    {(index===0 || dayKey(visibleMessages[index-1].created_at)!==dayKey(m.created_at)) && <div className="date-separator"><span>{dayLabel(m.created_at)}</span></div>}
+            +                    {divider&&<div className="date-separator connect-message-date" role="separator" aria-label={divider.label}><span><time dateTime={divider.day}>{divider.label}</time></span></div>}
+                                 <div className={'message-row ' + (mine ? 'outgoing' : 'incoming') + (selectedIds.includes(m.id)?' is-selected':'')}>
+                                 {selectionMode&&<input className="message-select-check" type="checkbox" aria-label="Выбрать сообщение" checked={selectedIds.includes(m.id)} onChange={()=>selectOne(m.id)}/>}
+                                 {swipe?.id === m.id && <span className="swipe-reply-icon"><Icon name="reply" size={22}/></span>}
+            diff --git a/native/web/lib/message-day-divider.ts b/native/web/lib/message-day-divider.ts
+            new file mode 100644
+            index 0000000000000000000000000000000000000000..56f8ad9e1b669bc260f267db888d6da3269c5052
+            --- /dev/null
+            +++ b/native/web/lib/message-day-divider.ts
+            @@ -0,0 +1,23 @@
+            +export type MessageDayDivider = { day: string; label: string };
+            +
+            +function localCalendarDay(date: Date): string {
+            +  const pad = (part: number) => String(part).padStart(2, '0');
+            +  return [String(date.getFullYear()).padStart(4, '0'), pad(date.getMonth() + 1), pad(date.getDate())].join('-');
+            +}
+            +
+            +export function messageDayDivider(iso: string, previous: string | undefined, now: number): MessageDayDivider | null {
+            +  const date = new Date(iso);
+            +  if (!Number.isFinite(date.getTime())) return null;
+            +  const day = localCalendarDay(date);
+            +  if (previous && localCalendarDay(new Date(previous)) === day) return null;
+            +  const today = new Date(now);
+            +  const yesterday = new Date(today);
+            +  yesterday.setDate(yesterday.getDate() - 1);
+            +  const label = day === localCalendarDay(today) ? 'Сегодня' : day === localCalendarDay(yesterday) ? 'Вчера' :
+            +    date.toLocaleDateString('ru-RU', {
+            +      day: 'numeric',
+            +      month: 'long',
+            +      ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}),
+            +    });
+            +  return { day, label };
+            +}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "19f8f785ce37b67bf82113ee06e5d645425c1a2d"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/connect-android-chat-date-separators-main.yml"
+          patch="$RUNNER_TEMP/connect-chat-date-separators.patch"
+          printf '%s' "$CONNECT_PATCH" > "$patch"
+          echo "d052393e3b6f9aa1db24ad10d99dd7ec8d8b3a263b3c49be0845e7dfa5a69e1f  $patch" | sha256sum --check
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          git diff --cached --check
+          cat >"$RUNNER_TEMP/connect-date-touched" <<'FILES'
+          native/PARITY_SOURCE_LOCK.json
+          native/tests/android-voice-autoplay.test.cjs
+          native/tests/message-day-divider.test.cjs
+          native/web/app/liquid-glass.css
+          native/web/app/page.tsx
+          native/web/lib/message-day-divider.ts
+          FILES
+          diff -u "$RUNNER_TEMP/connect-date-touched" <(git diff --cached --name-only)
+      - name: Verify the full chat UI without changing its delivery path
+        working-directory: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npx --no-install playwright-core install --with-deps chromium
+          export CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")"
+          test -x "$CHROMIUM_PATH"
+          node scripts/check-parity-source.mjs
+          mkdir -p "$RUNNER_TEMP/connect-baseline"
+          gh release download connect-android-v3.0.9-b27 --repo "$GITHUB_REPOSITORY" --pattern CONNECT-NATIVE-BASELINE.json --dir "$RUNNER_TEMP/connect-baseline"
+          node scripts/release/validate.mjs ota "$RUNNER_TEMP/connect-baseline/CONNECT-NATIVE-BASELINE.json"
+          npm run build:web
+          npm run typecheck:web
+          npm run typecheck
+          npm test
+      - name: Publish only verified source changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --cached --check
+          diff -u "$RUNNER_TEMP/connect-date-touched" <(git diff --cached --name-only)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat(android): clarify chat day separators"
+          git push origin HEAD:refs/heads/main
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$(git rev-parse HEAD)"
+          gh workflow run connect-android-parity-release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f mode=ota -f previous_release=connect-android-v3.0.9-b27 \
+            -f 'message=Connect Android: clearer chat date separators'
