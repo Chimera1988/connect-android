@@ -213,11 +213,14 @@
   background: linear-gradient(135deg, rgba(47, 62, 80, .95), rgba(27, 39, 54, .90));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
 }
-.connect-app .date-separator span {
-  background: rgba(34, 48, 63, .68);
-  border-color: var(--glass-stroke);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+.connect-app .date-separator.connect-message-date span {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 650;
+  box-shadow: 0 1px 5px #0003;
 }
 .connect-app .theme-buttons button,
 .connect-app .compose-line input {

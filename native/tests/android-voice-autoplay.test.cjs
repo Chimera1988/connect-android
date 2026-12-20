@@ -20,7 +20,7 @@ test('real audio advances to the next voice but not after text, backgrounding, o
   try {
     const page=await browser.newPage();
     const row=(id,day='')=>`<div class="message-day-group">${day}<audio data-connect-queued-voice id="${id}" preload="none"></audio><button id="play-${id}">${id}</button></div>`;
-    await page.setContent('<section class="message-stream">'+row('a')+row('b')+'<div class="message-day-group">Текст</div>'+row('c')+row('d')+row('e','<span class="date-separator">Завтра</span>')+'</section>');
+    await page.setContent('<section class="message-stream">'+row('a')+row('b')+'<div class="message-day-group">Текст</div>'+row('c')+row('d')+row('e','<div class="date-separator connect-message-date" role="separator" aria-label="Завтра"><span><time dateTime="2026-12-21">Завтра</time></span></div>')+'</section>');
     await page.addScriptTag({content:'var exports={};\n'+bundle});
     await page.evaluate(()=>{
       const sample=new ArrayBuffer(4044),v=new DataView(sample);
@@ -46,6 +46,11 @@ test('real audio advances to the next voice but not after text, backgrounding, o
     await page.click('#play-c');
     await page.waitForFunction(()=>window.ended.includes('c'));
     assert.deepEqual(await page.evaluate(()=>window.played),['a','b','c']);
+    await page.evaluate(()=>{window.foreground=true;});
+    await page.click('#play-d');
+    await page.waitForFunction(()=>window.ended.includes('d'));
+    assert.deepEqual(await page.evaluate(()=>window.played),['a','b','c','d']);
+    assert.equal(await page.locator('#e').evaluate(audio=>audio.paused),true);
     assert.equal(await page.evaluate(()=>{
       const audio=document.querySelector('#c');
       document.querySelector('.message-stream').remove();

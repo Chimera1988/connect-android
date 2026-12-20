@@ -21,6 +21,7 @@ import {readChatWave, prewarmChatWave, getHotChatPoster, rememberChatPoster, for
 import { prefetchCachedMedia, prefetchChatAudio, prefetchStickerWebp } from '../lib/media-cache'; // CONNECT_PWA_CHAT_SPEED_STICKER_VOICE_V1_20261115
 import { readChatHistory, prewarmChatHistory, readOlderChatHistory, readNewerChatHistory, writeChatHistory, wipeChatHistory, dropCachedMessage, dropCachedMessageById, wipeUserHistory } from '../lib/chat-history-cache';
 import {compareChatMessages,chatTimeKey} from '../lib/chat-order';
+import {messageDayDivider} from '../lib/message-day-divider';
 import {playNextAndroidVoice,registerAndroidVoice} from '../lib/android-voice-autoplay';
 import { makePhotoPreview, photoPreviewPath, supportsPhotoPreview } from '../lib/chat-thumbnails';
 import { connectOptimizeMedia } from '../lib/connect-media-optimizer'; // CONNECT_PWA_SAFE_MEDIA_OPTIMIZATION_V1_20261115
@@ -3692,10 +3693,11 @@ export default function Home() {
                   const mine = m.sender_id === user.id;
                   const reactionPills = !selectionMode && canReact(m) ? reactions.groups.get(m.id) : undefined;
                   const replied = m.reply_to ? visibleMessages.find(x => x.id === m.reply_to) : undefined;
+                  const divider=messageDayDivider(m.created_at,visibleMessages[index-1]?.created_at,clock);
                   return <div key={m.id} id={"msg-"+m.id} className="message-day-group">
                     {chatReadingEntry?.chatId === activeChat && chatReadingEntry.firstUnreadId === m.id
                       && <div className="connect-new-messages" role="separator"><span>Новые сообщения</span></div>}
-                    {(index===0 || dayKey(visibleMessages[index-1].created_at)!==dayKey(m.created_at)) && <div className="date-separator"><span>{dayLabel(m.created_at)}</span></div>}
+                    {divider&&<div className="date-separator connect-message-date" role="separator" aria-label={divider.label}><span><time dateTime={divider.day}>{divider.label}</time></span></div>}
                     <div className={'message-row ' + (mine ? 'outgoing' : 'incoming') + (selectedIds.includes(m.id)?' is-selected':'')}>
                     {selectionMode&&<input className="message-select-check" type="checkbox" aria-label="Выбрать сообщение" checked={selectedIds.includes(m.id)} onChange={()=>selectOne(m.id)}/>}
                     {swipe?.id === m.id && <span className="swipe-reply-icon"><Icon name="reply" size={22}/></span>}
