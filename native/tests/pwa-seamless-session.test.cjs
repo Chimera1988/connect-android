@@ -26,6 +26,7 @@ function scenario({verified=false,status=200,networkFailure=false,sessionMissing
     setAuthGate:v=>events.push(['gate',v]),
     setLoading:v=>events.push(['loading',v]),
     setUser:v=>events.push(['user',v]),
+    setAdmin:v=>events.push(['admin',v]),
     setConnectionStatus:v=>events.push(['status',v]),
     navigator:{onLine:online},
     setSetup:v=>events.push(['setup',v]),
