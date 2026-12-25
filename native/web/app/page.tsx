@@ -11,6 +11,7 @@ import CacheSettings from '../components/ConnectCacheSettings';
 import {warmOwnProfileLibraries,warmPeerProfileLibraries} from '../lib/profile-media-index';
 import {readNativeCatalog,writeNativeCatalog} from '../lib/native-catalog';
 import {chatSyncDeadline} from '../lib/chat-sync-deadline';
+import {createConversationStateSync,projectConversationActivity,type ConversationStateRow} from '../lib/conversation-state-sync';
 import {seedInboxHistory,releaseHistoryMemory,chatNetworkDue,chatNetworkVerified} from '../lib/chat-history-cache';
 import {resolveCachedStorageFile} from '../lib/media-cache';
 import {createAvatarDirectoryCache} from '../lib/avatar-directory-cache'; // CONNECT_ANDROID_AVATAR_EGRESS_GUARD_V1
@@ -1186,7 +1187,8 @@ export default function Home() {
   const activitySupported=useRef(false),activityLast=useRef({chat:'',kind:'',at:0});
   const activityWriteQueue=useRef<Promise<void>>(Promise.resolve());
   useEffect(()=>{let live=true;activitySupported.current=false;if(supabase&&user)void supabase.rpc('connect_unified_capabilities').then(({data})=>{if(live)activitySupported.current=data?.activity===1;});return()=>{live=false;};},[user?.id]);
-  useEffect(()=>{if(!peerActivity)return;const timer=setTimeout(()=>setPeerActivity(null),Math.max(0,peerActivity.until-Date.now()));return()=>clearTimeout(timer);},[peerActivity]);
+  const [conversationStateRows,setConversationStateRows]=useState<{owner:string;rows:ConversationStateRow[]}>({owner:'',rows:[]});
+  const stateRowsRef=useRef(conversationStateRows);
   const [peerStates, setPeerStates] = useState<Record<string,{delivered:string|null;read:string|null}>>({});
   const [presence, setPresence] = useState<Record<string,{last_seen_at:string|null;online_until:string|null}>>({});
   const [clock, setClock] = useState(Date.now());
@@ -2105,6 +2107,59 @@ export default function Home() {
     document.addEventListener('visibilitychange',hidden);
     return()=>{clearInterval(pulse);document.removeEventListener('visibilitychange',hidden);void updateActivity(activeChat,null);};
   },[activeChat,videoNoteRecording,stickerPicker,filePickerOpen,updateActivity]);
+  // Private account state realtime: separate from the seven-second inbox summary.
+  // Authorized broadcast delivers changes; REST snapshots reconcile missed rows and deletions.
+  useEffect(()=>{
+    if(!supabase||!user||hydratedOwner!==user.id)return;
+    const client=supabase,owner=user.id;
+    stateRowsRef.current={owner,rows:[]};
+    setConversationStateRows(stateRowsRef.current);setPeerStates({});
+    const stateSync=createConversationStateSync({
+      visible:()=>activePreviewUser.current===owner&&inlineVideoForeground&&document.visibilityState==='visible'&&navigator.onLine!==false,
+      connected:()=>client.realtime.isConnected(),
+      load:signal=>chatSyncDeadline(s=>client.from('conversation_user_state').select('*').abortSignal(s),signal),
+      subscribe:(event,status)=>{
+        const topic='connect-state:'+owner;
+        // The SDK reuses a channel object for matching topics. An unsuccessful
+        // removal must not let us attach a second handler to that old object.
+        const stale=client.getChannels().find(ch=>ch.topic==='realtime:'+topic);
+        if(stale){void client.removeChannel(stale).catch(()=>{});throw new Error('state subscription closing');}
+        const channel=client.channel(topic,{config:{private:true}})
+          .on('broadcast',{event:'state'},message=>event(message.payload)).subscribe(status);
+        return()=>client.removeChannel(channel);
+      },
+      onRows:rows=>{
+        if(activePreviewUser.current!==owner)return;
+        const previous=stateRowsRef.current.owner===owner?stateRowsRef.current.rows:[];
+        stateRowsRef.current={owner,rows};setConversationStateRows(stateRowsRef.current);
+        setPeerStates(Object.fromEntries(rows.filter(st=>st.user_id!==owner).map(st=>[st.conversation_id,{delivered:st.last_delivered_at,read:st.last_read_at}])));
+        const priorRead=new Map(previous.filter(row=>row.user_id===owner).map(row=>[row.conversation_id,row.last_read_at]));
+        const inbox=pwaInboxSummary.current;
+        for(const row of rows){
+          if(row.user_id!==owner||!row.last_read_at)continue;
+          const id=row.conversation_id,at=row.last_read_at;
+          if(!readCache.current[id]||chatTimeKey(readCache.current[id])<chatTimeKey(at))readCache.current[id]=at;
+          const previousAt=priorRead.get(id);
+          if(previousAt&&chatTimeKey(previousAt)>=chatTimeKey(at))continue;
+          const newest=inbox?.owner===owner?inbox.lastIncoming[id]:null;
+          if(newest&&chatTimeKey(newest)<=chatTimeKey(at)){
+            setUnread(old=>old[id]?{...old,[id]:0}:old);
+            window.ConnectAndroid?.dismissConversationNotifications(id,at);
+          }
+        }
+      },
+    });
+    const resume=()=>stateSync.resume();
+    void stateSync.tick();const stateInterval=window.setInterval(()=>void stateSync.tick(),1000);
+    document.addEventListener('visibilitychange',resume);window.addEventListener('online',resume);
+    window.addEventListener('offline',resume);window.addEventListener('connect:native-lifecycle',resume);
+    return()=>{
+      stateSync.dispose();window.clearInterval(stateInterval);
+      document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',resume);
+      window.removeEventListener('offline',resume);window.removeEventListener('connect:native-lifecycle',resume);
+    };
+  },[user?.id,hydratedOwner]);
+
   // A small server-side inbox summary; existing cached history remains local.
   useEffect(() => {
     if (!supabase || !user || hydratedOwner!==user.id) return;
@@ -2134,18 +2189,17 @@ export default function Home() {
         const {data,error}=await inboxDeadline(signal=>legacy().abortSignal(signal));
         return {summary:null,rows:(data||[]) as Message[],error};
       };
-      const [inboxResult, statesResult] = await Promise.all([loadInbox(),inboxDeadline(signal=>supabase.from('conversation_user_state').select('*').abortSignal(signal))]);
+      const inboxResult = await loadInbox();
       if (!alive) return;
-      if (inboxResult.error || statesResult.error) { setNotice(inboxResult.error?.message || statesResult.error?.message || 'Ошибка обновления'); return; }
+      if (inboxResult.error) { setNotice(inboxResult.error?.message || 'Ошибка обновления'); return; }
       const {hiddenMessages:hidden,clearedChats:cleared}=visibilityFilter.current;
       const recent=(inboxResult.summary?.flatMap(row=>row.preview?[row.preview]:[])??inboxResult.rows??[]).filter(m=>!m.deleted_at && !hidden.includes(m.id) && (!cleared[m.conversation_id] || m.created_at>cleared[m.conversation_id]));
       recentMessagesRef.current=recent;
-      const states = statesResult.data || [];
-      setPeerStates(Object.fromEntries(states.filter(st=>st.user_id!==user.id).map(st=>[st.conversation_id,{delivered:st.last_delivered_at,read:st.last_read_at}])));
+      const states = stateRowsRef.current.owner===user.id?stateRowsRef.current.rows:[];
       const newest: Record<string, Message> = {}; const counts: Record<string, number> = {};
       const serverRead: Record<string, string> = {};
-      for (const row of states) if (row.user_id === user.id) serverRead[row.conversation_id] = row.last_read_at;
-      for (const [id, at] of Object.entries(serverRead)) if (!readCache.current[id] || readCache.current[id] < at) readCache.current[id] = at;
+      for (const row of states) if (row.user_id === user.id && row.last_read_at) serverRead[row.conversation_id] = row.last_read_at;
+      for (const [id, at] of Object.entries(serverRead)) if (!readCache.current[id] || chatTimeKey(readCache.current[id]) < chatTimeKey(at)) readCache.current[id] = at;
       // Clear notifications for chats read on another device, on the next visible sync.
       const newestIncoming: Record<string, string> = {};
       if(inboxResult.summary){
@@ -2157,13 +2211,8 @@ export default function Home() {
           newestIncoming[m.conversation_id] = m.created_at;
       }
       for (const [id, at] of Object.entries(serverRead))
-        if (at && newestIncoming[id] && newestIncoming[id] <= at)
+        if (at && newestIncoming[id] && chatTimeKey(newestIncoming[id]) <= chatTimeKey(at))
           window.ConnectAndroid?.dismissConversationNotifications(id,at);
-      const current = activeChatRef.current;
-      const action=states.find(st=>st.conversation_id===current&&st.user_id!==user.id&&st.activity_kind&&Date.parse(st.activity_until)>Date.now());
-      setPeerActivity(action?{chat:current||"",kind:action.activity_kind,until:Date.parse(action.activity_until)}:null);
-      setTyping(Boolean(current && states.some(st => st.conversation_id === current && st.user_id !== user.id && st.typing_until && new Date(st.typing_until).getTime() > Date.now())));
-      setPeerRecording(Boolean(current && states.some(st => st.conversation_id === current && st.user_id !== user.id && st.recording_until && new Date(st.recording_until).getTime() > Date.now())));
       for (const m of recent) {
         if (!newest[m.conversation_id]) newest[m.conversation_id] = m;
         if (!inboxResult.summary && m.sender_id !== user.id && m.created_at > (readCache.current[m.conversation_id] || '')) counts[m.conversation_id] = (counts[m.conversation_id] || 0) + 1;
@@ -2366,6 +2415,19 @@ export default function Home() {
       void supabase.removeChannel(channel);
     };
   }, [activeChat, user?.id, markRead]);
+
+  // Activity expires locally, even when no further packets arrive or a peer
+  // disappears. Switching chats projects the cached row without another GET.
+  useEffect(()=>{
+    const rows=conversationStateRows.owner===user?.id?conversationStateRows.rows:[];
+    let expiry:ReturnType<typeof setTimeout>|undefined;
+    const project=()=>{
+      const view=projectConversationActivity(rows,user?.id||'',activeChat,Date.now());
+      setPeerActivity(view.activity);setTyping(view.typing);setPeerRecording(view.recording);
+      if(view.nextExpiry!==null)expiry=setTimeout(project,Math.min(60000,Math.max(1,view.nextExpiry-Date.now())));
+    };
+    project();return()=>{if(expiry!==undefined)clearTimeout(expiry);};
+  },[conversationStateRows,activeChat,user?.id]);
 
   useEffect(()=>{
     if(!user?.id||!activeChat||!messages.some(m=>m.conversation_id===activeChat))return;

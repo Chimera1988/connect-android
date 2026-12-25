@@ -203,7 +203,7 @@
     "web/app/globals.css": "a640ffb1e571d836e844a1960835f30870e32d9028c2775777db561349d1ec59",
     "web/app/liquid-glass.css": "4a91b838ccc131bd473b808fd4fdd9c299501ddf1d72133d003bff15d237369b",
     "web/app/music-system.css": "785aa2a3f387ea0fe71892549dd1fec493b5c0f37f642e3079828889d7f3e367",
-    "web/app/page.tsx": "62514af03a54fab91779c132299826a64f8af65c7ea4bb54684dd3c71c3b4245",
+    "web/app/page.tsx": "86fee73edc13b94ca706fcb6bc92453fae3ebca9a72c09c674dd28f3696f6ddc",
     "web/app/profile-media.css": "0115f2ccd489a4a362a58313e5da9921c895bbe821dc67866fb91918d79cb5e2",
     "web/components/ConnectAudioCalls.tsx": "0bff49a614c443ceb53e3a454837987b6b720b0c340c25d980b8361a7e75c58e",
     "web/components/ConnectCacheSettings.tsx": "d5e27bf0827b4e913de7663491da6e16edfd414701a7be1140297748f780f0ab",
@@ -442,7 +442,10 @@
     "web/lib/message-day-divider.ts": "dd61b2880b878518a769dcbb96b9e3fdafc0768495454025491e12934f8267d4",
     "tests/message-day-divider.test.cjs": "d006847269bfa040b72b3fa9c444200bcaa5eb45e901d1424b5a18d71a1fc5d3",
     "tests/invitation-demand.test.cjs": "00c25c35e1d6334287527747adae21c663adf424623df15e1545fa1032ec1fdf",
-    "web/components/DeviceSettings.tsx": "c919bb424b9b5c8c59aed030be1669edaebb3ffc615c9ab2a5e22ef1c246816a"
+    "web/components/DeviceSettings.tsx": "c919bb424b9b5c8c59aed030be1669edaebb3ffc615c9ab2a5e22ef1c246816a",
+    "web/lib/conversation-state-sync.ts": "9e9050fe827f93a3c12d287108bd25b6f680764330e84972a4d09dce4c7edcae",
+    "tests/conversation-state-sync.test.cjs": "61744852ca64008b77168702e58f7bbb9e90f2660fac586fb4630ba4f43c806f",
+    "tests/android-conversation-state-realtime.test.cjs": "9a65235482d0d16086e9f8160c1a059af3a51d9597b512010f07327df4b74404"
   },
   "scopedPwaSources": {
     "runner": "9ef049d216414daa0e6100d842a10a982519eff6",
