@@ -36,3 +36,9 @@ export function tagWebSdkRequest(input:RequestInfo|URL,init:RequestInit|undefine
   if(typeof window==='undefined')return init;
   return tagSdkRequest(input,init,(window as Window & {readonly __CONNECT_CLIENT_INFO__?:string}).__CONNECT_CLIENT_INFO__,supabase,window.location.origin);
 }
+
+export function androidAccountClientInfo(tag:unknown):string|null {
+  if(typeof tag!=='string')return null;
+  const trimmed=tag.trim();
+  return (' '+trimmed).match(connectSuffix)?.[0]===' '+trimmed?trimmed:null;
+}

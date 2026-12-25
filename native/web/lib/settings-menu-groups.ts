@@ -3,7 +3,7 @@
 function settingsMenuGroup(id: string): string {
   if (id === 'appearance' || id === 'stickers') return 'personal';
   if (id === 'members' || id === 'usage') return 'administration';
-  if (id === 'notifications' || id === 'data' || id === 'privacy') return 'application';
+  if (id === 'notifications' || id === 'data' || id === 'privacy' || id === 'devices') return 'application';
   if (id === 'about') return 'about';
   return 'other';
 }

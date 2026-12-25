@@ -44,7 +44,8 @@ import { STICKER_PACKS, stickerFromBody, stickerBody, stickerUrl, type StickerPa
 import { loadWallpaper, saveWallpaper, clearWallpaper } from '../lib/wallpaper';
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {tagWebSdkRequest} from '../lib/connect-client-info';
+import {tagWebSdkRequest,androidAccountClientInfo} from '../lib/connect-client-info';
+import DeviceSettings from '../components/DeviceSettings';
 import { createClient, type User } from '@supabase/supabase-js';
 import * as tus from 'tus-js-client';
 import type { FormEvent, TouchEvent, KeyboardEvent as ReactKeyboardEvent, CSSProperties } from 'react';
@@ -123,7 +124,7 @@ const MESSAGE_COLUMNS = 'id,conversation_id,sender_id,body,created_at,edited_at,
 // CONNECT_PWA_WEBP_HISTORY_THUMBS_AUDIO_HOLD_V1
 
 type Tab = 'chats' | 'contacts' | 'settings';
-type SettingsPage = 'home' | 'appearance' | 'notifications' | 'stickers' | 'members' | 'usage' | 'data' | 'privacy' | 'about';
+type SettingsPage = 'devices' | 'home' | 'appearance' | 'notifications' | 'stickers' | 'members' | 'usage' | 'data' | 'privacy' | 'about';
 type VisualScene = 'waves' | 'aurora' | 'moon' | 'sunset' | 'lagoon' | 'nebula' | 'minimal';
 const VISUAL_SCENES: ReadonlyArray<{ id: VisualScene; title: string; description: string }> = [
   { id: 'waves', title: 'Волны', description: 'Текущая тема' },
@@ -153,7 +154,7 @@ function isPlayableAudioFile(m: Message): boolean {
 
 type ChatReadingEntry = { chatId: string; readAt: string; firstUnreadId: string | null; anchorId: string | null };
 type Gesture = { id: string; x: number; y: number; dx: number; dy: number; timer: number | null; opened: boolean };
-type IconName = 'chats' | 'contacts' | 'settings' | 'smile' | 'back' | 'search' | 'write' | 'send' | 'reply' |
+type IconName = 'devices' | 'chats' | 'contacts' | 'settings' | 'smile' | 'back' | 'search' | 'write' | 'send' | 'reply' |
   'edit' | 'copy' | 'trash' | 'close' | 'check' | 'moon' | 'sun' | 'logout' | 'shield' | 'info' | 'chevron' | 'arrow' | 'message' | 'camera' | 'user' | 'plus' | 'mic' | 'stop' | 'file' | 'play' | 'dots' | 'forward' | 'bell' | 'database' | 'archive';
 
 const SETTINGS_ICON_OVERRIDES: Partial<Record<SettingsPage, IconName>> = {
@@ -182,6 +183,7 @@ function Icon({ name, size = 22, stroke = 1.9 }: { name: IconName; size?: number
     sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></>,
     logout: <><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M13 8l4 4-4 4m4-4H9"/></>,
     shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 11 2 2 4-4"/></>,
+    devices: <><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></>,
     info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></>,
     bell: <><path d="M18 9a6 6 0 0 0-12 0c0 5-1.6 6.6-2.5 8h17C19.6 15.6 18 14 18 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></>,
     database: <><ellipse cx="12" cy="5.6" rx="8" ry="3.1"/><path d="M4 5.6v12.8c0 1.7 3.6 3.1 8 3.1s8-1.4 8-3.1V5.6M4 12c0 1.7 3.6 3.1 8 3.1s8-1.4 8-3.1"/></>,
@@ -1530,9 +1532,10 @@ export default function Home() {
       controller = new AbortController();
       if(timer)clearTimeout(timer);
       timer=setTimeout(()=>controller?.abort(),12000);
+      const clientInfo=androidAccountClientInfo((window as Window & {readonly __CONNECT_CLIENT_INFO__?:unknown}).__CONNECT_CLIENT_INFO__);
       const response = await fetch('/api/auth/verify', {
         method:'GET',credentials:'same-origin',cache:'no-store',
-        headers:{Authorization:`Bearer ${session.access_token}`},signal:controller.signal,
+        headers:{Authorization:`Bearer ${session.access_token}`,...(clientInfo?{'X-Connect-Client-Info':clientInfo}:{})},signal:controller.signal,
       }).catch((error:unknown)=>{serverUnavailable=true;throw error;});
       if (sequence !== authSequence.current) return;
       if (response.status === 401 || response.status === 403) {
@@ -3802,12 +3805,12 @@ export default function Home() {
                 </div>
               </>}
               {tab === 'settings' && <>
-                <header className="simple-header">{settingsPage!=='home' && <button type="button" className="icon-btn" onClick={()=>setSettingsPage('home')} aria-label="Назад"><Icon name="back" size={24}/></button>}<h1>{({home:'Настройки',appearance:'Оформление',notifications:'Уведомления',stickers:'Стикеры',members:'Участники',usage:'Хранилище и трафик',data:'Данные',privacy:'Приватность',about:'О приложении'} as Record<SettingsPage,string>)[settingsPage]}</h1></header>
+                <header className="simple-header">{settingsPage!=='home' && <button type="button" className="icon-btn" onClick={()=>setSettingsPage('home')} aria-label="Назад"><Icon name="back" size={24}/></button>}<h1>{({home:'Настройки',appearance:'Оформление',notifications:'Уведомления',stickers:'Стикеры',members:'Участники',usage:'Хранилище и трафик',data:'Данные',privacy:'Приватность',devices:'Устройства',about:'О приложении'} as Record<SettingsPage,string>)[settingsPage]}</h1></header>
                 <div className="scroll-content settings-content">
                   {settingsPage==='home' && <>
                     <button type="button" className="settings-profile" onClick={()=>showProfile(user.id)}><Avatar size="lg" name={ownProfile?.display_name||'Мой профиль'} id={user.id} url={avatarUrls[user.id]}/><div><strong>{ownProfile?.display_name||'Мой профиль'}</strong><span>{ownProfile?.bio||user.email}</span></div><Icon name="chevron" size={19}/></button>
                     <div className="settings-group settings-menu">
-                      {([{id:'appearance',icon:'sun',title:'Оформление',subtitle:'Тема, цвет и фон чатов'},{id:'stickers',icon:'message',title:'Стикеры',subtitle:'Наборы и избранное'},...(admin?[{id:'members' as SettingsPage,icon:'contacts' as IconName,title:'Управление участниками',subtitle:'Приглашения в Connect'},{id:'usage' as SettingsPage,icon:'file' as IconName,title:'Хранилище и трафик',subtitle:'Статистика Supabase'}]:[]),{id:'notifications',icon:'info',title:'Уведомления',subtitle:'Звуки и push-уведомления'},{id:'data',icon:'file',title:'Данные и хранилище',subtitle:'Экспорт и очистка'},{id:'privacy',icon:'shield',title:'Приватность',subtitle:'Безопасность переписок'},{id:'about',icon:'info',title:'О приложении',subtitle:'Версия и разработчики'}] as {id:SettingsPage;icon:IconName;title:string;subtitle:string}[]).map((item,i,items)=><div key={item.id} className={settingsMenuSegmentClasses(items,i)}>{i>0&&<div className="setting-divider"/>}<button type="button" className="settings-menu-row" onClick={()=>setSettingsPage(item.id)}><span className="setting-icon"><Icon name={SETTINGS_ICON_OVERRIDES[item.id] ?? item.icon} size={19}/></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><Icon name="chevron" size={19}/></button></div>)}
+                      {([{id:'appearance',icon:'sun',title:'Оформление',subtitle:'Тема, цвет и фон чатов'},{id:'stickers',icon:'message',title:'Стикеры',subtitle:'Наборы и избранное'},...(admin?[{id:'members' as SettingsPage,icon:'contacts' as IconName,title:'Управление участниками',subtitle:'Приглашения в Connect'},{id:'usage' as SettingsPage,icon:'file' as IconName,title:'Хранилище и трафик',subtitle:'Статистика Supabase'}]:[]),{id:'notifications',icon:'info',title:'Уведомления',subtitle:'Звуки и push-уведомления'},{id:'data',icon:'file',title:'Данные и хранилище',subtitle:'Экспорт и очистка'},{id:'privacy',icon:'shield',title:'Приватность',subtitle:'Безопасность переписок'},{id:'devices',icon:'devices',title:'Устройства',subtitle:'Активные сеансы Connect'},{id:'about',icon:'info',title:'О приложении',subtitle:'Версия и разработчики'}] as {id:SettingsPage;icon:IconName;title:string;subtitle:string}[]).map((item,i,items)=><div key={item.id} className={settingsMenuSegmentClasses(items,i)}>{i>0&&<div className="setting-divider"/>}<button type="button" className="settings-menu-row" onClick={()=>setSettingsPage(item.id)}><span className="setting-icon"><Icon name={SETTINGS_ICON_OVERRIDES[item.id] ?? item.icon} size={19}/></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><Icon name="chevron" size={19}/></button></div>)}
                     </div><button type="button" className="logout-button" onClick={()=>void logout()}><Icon name="logout" size={20}/> Выйти из аккаунта</button>
                   </>}
                   {settingsPage==='appearance' && <>
@@ -3880,6 +3883,7 @@ export default function Home() {
                   {settingsPage==='usage' && admin && <ConnectAdminUsage supabase={supabase!} userId={user.id}/>}
                   {settingsPage==='members' && admin && <div className="settings-group data-settings"><strong>Приглашения</strong><p className="settings-hint">Создавайте одноразовые коды для новых участников. Код действует 24 часа.</p><button type="button" className="settings-action" onClick={()=>window.dispatchEvent(new Event('connect:open-invitations'))}>Коды приглашений</button><button type="button" className="settings-action" onClick={()=>window.dispatchEvent(new Event('connect:open-hidden-invitations'))}>Коды для скрытых</button><div style={{marginTop:20}}><ConnectHiddenMembers request={authenticatedRequest} onChanged={()=>void loadDirectory()}/></div></div>}
                   {settingsPage==='data' && <><CacheSettings userId={user.id}/><div className="settings-group data-settings"><strong>Локальные данные</strong><p className="settings-hint">Сбросит тему, цвет, фон и настройки стикеров на этом устройстве. Переписки, файлы и голосовые на сервере останутся.</p><button type="button" className="settings-action secondary" onClick={clearLocalPreferences}>Очистить локальные настройки</button></div><div className="settings-group data-settings"><strong>Экспорт переписки</strong><p className="settings-hint">Экспорт всех доступных переписок в JSON (до 50 000 сообщений). Файлы вложений в архив не входят.</p><button type="button" className="settings-action" disabled={busy||conversations.length===0} onClick={()=>void exportChats()}>Экспортировать переписки</button></div></>}
+                  {settingsPage==='devices' && <DeviceSettings key={user.id} userId={user.id} getSession={()=>supabase!.auth.getSession()}/>}
                   {settingsPage==='privacy' && <><div className="settings-group data-settings"><strong>Личные переписки</strong><p className="settings-hint">Сообщения доступны участникам диалога в рамках настроенных правил доступа. Это не означает сквозное шифрование.</p></div><div className="settings-group data-settings"><strong>Удаление аккаунта</strong><p className="settings-hint">Учётная запись и личные данные будут удалены. Отправленные сообщения останутся у собеседников от имени «Удалённый пользователь».</p><button type="button" className="settings-action secondary" disabled={busy} onClick={()=>void deleteMyAccount()}>Удалить аккаунт навсегда</button></div></>}
                   {settingsPage==='about' && <ConnectOtaSettings/>}
                 </div>

@@ -15,6 +15,7 @@ function scenario({verified=false,status=200,networkFailure=false,sessionMissing
   const verifiedSessionRef={current:verified};
   const session={access_token:'safe-unit-test-token',user:{id:'demo-user'}};
   const deps={
+    androidAccountClientInfo:()=> 'connect-android/3.0.10 ota/embedded',
     useCallback:fn=>fn,
     supabase:{auth:{getSession:async()=>({data:{session:sessionMissing?null:session},error:null})}},
     verifiedSessionRef,
@@ -33,7 +34,8 @@ function scenario({verified=false,status=200,networkFailure=false,sessionMissing
     invited:false,
     passwordRecoveryPending:{current:false},
     window:{__connectPrepareSession:async()=>{}},
-    fetch:async()=>{
+    fetch:async(url,init)=>{
+      events.push(['verify-request',url,init?.headers]);
       if(networkFailure)throw new TypeError('Failed to fetch');
       return {status,ok:status>=200&&status<300,json:async()=>({ok:!serverMismatch,userId:serverMismatch?'somebody-else':session.user.id})};
     },
@@ -125,3 +127,5 @@ test('network, logout and signed-out handlers preserve correct security boundari
   assert.match(source,/connectionStatus!=='online'/);
   assert.match(source,/const timer=window\.setInterval\(onReturn,60000\)/);
 });
+
+test('device metadata piggybacks on the existing verify request',async()=>{const h=scenario({verified:true});await h.verifyAuth();const req=h.events.filter(e=>e[0]==='verify-request');assert.equal(req.length,1);assert.equal(req[0][1],'/api/auth/verify');assert.equal(req[0][2]['X-Connect-Client-Info'],'connect-android/3.0.10 ota/embedded');assert.equal(req[0][2].Authorization,'Bearer safe-unit-test-token');});

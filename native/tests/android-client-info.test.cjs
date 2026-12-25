@@ -64,3 +64,12 @@ test('existing native APK and running update provide read-only boot data; both S
  for(const file of ['web/app/page.tsx','web/hybrid/runtime.ts','web/components/ConnectCallBridge.tsx','web/components/ConnectCallsHub.tsx','web/components/InvitationCodes.tsx'])
   assert.match(read(file),/tagWebSdkRequest\(input,init,(?:prefix|url|supabaseUrl)\)/,file);
 });
+
+test('existing auth verification label is only the exact Android release tag',()=>{
+ const {androidAccountClientInfo}=loadHelper();
+ assert.equal(androidAccountClientInfo(' connect-android/3.0.10 ota/embedded'),'connect-android/3.0.10 ota/embedded');
+ assert.equal(androidAccountClientInfo(' connect-android/unknown ota/unknown'),'connect-android/unknown ota/unknown');
+ for(const value of [undefined,'connect-pwa/3.0.0 build/abcdef0','sdk connect-android/3.0.10 ota/embedded','connect-android/3.0.10 ota/evil','connect-android/3.0.10 ota/embedded\nAuthorization'])assert.equal(androidAccountClientInfo(value),null);
+ const source=read('web/app/page.tsx');assert.match(source,/X-Connect-Client-Info/);assert.match(source,/settingsPage==='devices' && <DeviceSettings key=\{user.id\}/);
+ const ui=read('web/components/DeviceSettings.tsx');assert.doesNotMatch(ui,/setInterval\(/);assert.match(ui,/method:'DELETE'/);assert.match(ui,/device\?\.current/);assert.match(ui,/request\?\.abort\(\)/);
+});
