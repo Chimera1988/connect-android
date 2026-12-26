@@ -73,23 +73,25 @@ internal object ConnectCallSession {
     data class Credentials(val owner:String,val token:String,val epoch:Int)
     fun credentials(c:Context):Credentials=synchronized(lock){val saved=session(c);Credentials(saved.getJSONObject("user").getString("id"),saved.getString("access_token"),epoch)}
     fun requestWithToken(path:String,body:JSONObject,token:String,method:String="POST")=request(path,method,body.toString(),token)
-    fun api(c: Context, path: String, body: JSONObject? = null, expectedOwner:String?=null): String {
+    fun api(c: Context, path: String, body: JSONObject? = null, expectedOwner:String?=null,diagnosticStage:String?=null): String {
         val saved=session(c)
         if(expectedOwner!=null)check(saved.getJSONObject("user").getString("id")==expectedOwner){"Аккаунт изменился"}
         val token = saved.getString("access_token")
-        return request(path, if (body == null) "GET" else "POST", body?.toString(), token)
+        return request(path, if (body == null) "GET" else "POST", body?.toString(), token,diagnosticStage)
     }
     fun insertBatch(c:Context,path:String,rows:org.json.JSONArray,expectedOwner:String):String{
         require(rows.length() in 1..20)
         val auth=credentials(c);check(auth.owner==expectedOwner){"Аккаунт изменился"}
         return request(path,"POST",rows.toString(),auth.token)
     }
-    private fun request(path: String, method: String, body: String?, token: String?): String {
+    private fun request(path: String, method: String, body: String?, token: String?,diagnosticStage:String?=null): String {
         check(path.startsWith("/supabase/") || path.startsWith("/api/"))
         val connection = URL(BASE + path).openConnection() as HttpURLConnection
         try {
             connection.useCaches=false;connection.setRequestProperty("Cache-Control","no-cache")
             connection.connectTimeout = 4000; connection.readTimeout = 4000; connection.requestMethod = method
+            val stage=ConnectLegacyCallPolicy.diagnosticStage(diagnosticStage)
+            connection.setRequestProperty("X-Client-Info","connect-android-native/"+BuildConfig.VERSION_NAME+(stage?.let{" stage/"+it}?:""))
             connection.setRequestProperty("apikey", KEY)
             if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
             if (body != null) { connection.doOutput = true; connection.setRequestProperty("Content-Type", "application/json"); connection.outputStream.use { it.write(body.toByteArray()) } }

@@ -54,9 +54,9 @@ test('native callee termination never uses an unverified legacy finish',()=>{
 
 test('legacy tablet audio is selected before Telecom request, not after a denial',()=>{
  const s=read('ConnectCallService'), policy=read('ConnectLegacyCallPolicy'), conn=read('ConnectCallConnectionService');
- assert.match(policy,/sdk in 29\.\.33 && !telephony && !telecom && !connectionService/);
+ assert.match(policy,/sdk in 29\.\.33 && !telephony && \(!telecom && !connectionService \|\| outgoing/);
  assert.match(s,/android\.software\.connectionservice/);assert.match(s,/android\.software\.telecom/);
- assert.match(s,/FEATURE_TELEPHONY/);assert.match(s,/appAudio=legacyAppAudio\(\)/);
+ assert.match(s,/FEATURE_TELEPHONY/);assert.match(s,/appAudio=legacyAppAudio\(this,forOutgoing\)/);
  const dispatch=s.slice(s.indexOf('private fun telecom(isIncoming'),s.indexOf('private fun applyFocus'));
  assert.ok(dispatch.indexOf('if(appAudio)')<dispatch.indexOf('manager.addNewIncomingCall'));
  const denial=dispatch.slice(dispatch.indexOf('catch (error: SecurityException)'));
@@ -77,4 +77,25 @@ test('app audio requests focus only for user dial or accept and releases its own
  assert.match(a,/if\(!idle\(\)\)return false/);assert.match(a,/audio\.abandonAudioFocusRequest\(old\)/);
  assert.match(s,/"APP_AUDIO_FOCUS" to \{releaseAppAudio\(\)\}/);
  assert.match(s,/incoming && finishWitness==null && result==ConnectCallState.Phase.FAILED/);
+});
+
+test('Realme Wi-Fi outgoing audio route is preselected and honors Telecom policy before any server call',()=>{
+ const s=read('ConnectCallService'), policy=read('ConnectLegacyCallPolicy');
+ assert.match(policy,/model\.equals\("RMP2106",ignoreCase=true\)/);
+ assert.match(s,/resetCallPresentation\(forOutgoing=true\)/);
+ const dial=s.slice(s.indexOf('private fun dial('),s.indexOf('private fun accept('));
+ const preflight=s.slice(s.indexOf('private fun permitTabletOutgoing'),s.indexOf('private fun beginAppAudio'));
+ assert.match(preflight,/isOutgoingCallPermitted\(account\)/);
+ assert.match(preflight,/catch\(error:Exception\)/);
+ assert.ok(dial.indexOf('permitTabletOutgoing()')<dial.indexOf('connect_start_audio_call'));
+ const listed=dial.slice(dial.indexOf('gathered(token'),dial.indexOf('connect_start_audio_call'));
+ assert.match(listed,/beginAppAudio\(\)/,'acquire direct focus just after SDP gathering, before creating remote ringing row');
+ assert.doesNotMatch(dial.slice(0,dial.indexOf('gathered(token')), /beginAppAudio\(\)/);
+});
+test('failed-call reporting adds only a bounded stage to the existing finish request',()=>{
+ const s=read('ConnectCallService'), c=read('ConnectCallSession'), p=read('ConnectLegacyCallPolicy');
+ assert.match(p,/fun diagnosticStage\(/);
+ assert.match(s,/diagnosticStage=ConnectLegacyCallPolicy.diagnosticStage\(item.optString\("stage"\)\)/);
+ assert.match(c,/setRequestProperty\("X-Client-Info",/);
+ assert.match(c,/ConnectLegacyCallPolicy.diagnosticStage\(diagnosticStage\)/);
 });
