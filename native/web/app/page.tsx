@@ -11,6 +11,7 @@ import CacheSettings from '../components/ConnectCacheSettings';
 import {warmOwnProfileLibraries,warmPeerProfileLibraries} from '../lib/profile-media-index';
 import {readNativeCatalog,writeNativeCatalog} from '../lib/native-catalog';
 import {chatSyncDeadline} from '../lib/chat-sync-deadline';
+import {observeAndroidViewportFrame,viewportKeyboardOpen,type AndroidViewportFrame} from '../lib/android-viewport';
 import {createConversationStateSync,projectConversationActivity,type ConversationStateRow} from '../lib/conversation-state-sync';
 import {seedInboxHistory,releaseHistoryMemory,chatNetworkDue,chatNetworkVerified} from '../lib/chat-history-cache';
 import {resolveCachedStorageFile} from '../lib/media-cache';
@@ -1270,7 +1271,7 @@ export default function Home() {
   const [menuSide, setMenuSide] = useState<'left'|'right'>('left');
   const [swipe, setSwipe] = useState<{ id: string; offset: number } | null>(null);
   const [search, setSearch] = useState('');
-  const [frame, setFrame] = useState<{ height: number; top: number } | null>(null);
+  const [frame, setFrame] = useState<AndroidViewportFrame | null>(null);
   const androidBackHandler=useRef<()=>void>(()=>{});
   androidBackHandler.current=()=>{
     if(mediaViewer){setMediaViewer(null);return;}
@@ -1338,6 +1339,9 @@ export default function Home() {
   function restoreChatAnchor() {
     const root=scrollRef.current, anchor=viewportAnchor.current;
     if (!root || !anchor || anchor.chatId!==activeChatRef.current || chatPositionedRef.current!==anchor.chatId) return;
+    // Do not restore an outdated anchor before a queued scroll scan captures
+    // the user's current position. The next real layout change can use it.
+    if(scrollCheckFrame.current!==null)return;
     if (anchor.bottom) root.scrollTop=root.scrollHeight;
     else for (const saved of anchor.items) {
       const node=document.getElementById(saved.id);
@@ -1460,20 +1464,9 @@ export default function Home() {
     try { localStorage.setItem('connect-visual-scene', next); } catch { /* Private browsing */ }
   }
 
-  // The visual viewport shrinks when the iPhone keyboard appears. Keep the composer
-  // inside it instead of moving the entire page (which caused the previous iOS bug).
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const update = () => {
-      const native = (window as Window & {__CONNECT_ANDROID_VIEWPORT__?:{height:number;top:number}}).__CONNECT_ANDROID_VIEWPORT__;
-      setFrame(native && Number.isFinite(native.height) && native.height > 0 ? {height:native.height,top:0} : {height:vv.height,top:vv.offsetTop});
-    };
-    window.addEventListener('connect:android-viewport', update);
-    update(); vv.addEventListener('resize', update); vv.addEventListener('scroll', update);
-    window.addEventListener('orientationchange', update);
-    return () => { window.removeEventListener('connect:android-viewport',update);vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update); window.removeEventListener('orientationchange', update); };
-  }, []);
+  // The visual viewport shrinks when the keyboard appears. A native callback
+  // and Chromium can report the same geometry; publish only real changes.
+  useEffect(() => observeAndroidViewportFrame(window,setFrame), []);
   useEffect(() => { activeChatRef.current = activeChat; }, [activeChat]);
   useEffect(() => {
     if (!user) { setClearedChats({}); return; }
@@ -3686,7 +3679,7 @@ export default function Home() {
     }
   }
 
-  const keyboardOpen = frame ? window.innerHeight - frame.height - frame.top > 130 : false;
+  const keyboardOpen = viewportKeyboardOpen(frame);
   const screenStyle: CSSProperties | undefined = frame ? { height: `${frame.height}px`, top: `${frame.top}px`, paddingBottom: keyboardOpen ? '0px' : undefined } : undefined;
   return <div className={'connect-app ' + theme + (keyboardOpen ? ' keyboard-open' : '')} data-visual-scene={visualScene} data-connect-pwa-list-parity={isNativeMediaRuntime() ? 'true' : undefined} ref={shellRef} style={{...screenStyle, '--accent':accent,'--accent2':accent} as CSSProperties}>
     {splashVisible && <ConnectSplashScreen ready={!loading && (!user || directoryReady)} onComplete={finishSplash}/>}

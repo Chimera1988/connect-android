@@ -1,6 +1,6 @@
 package com.connect.messenger
 
-/** Telecom is the only call-focus owner. A transport connection alone is insufficient. */
+/** Telecom or the authorized legacy app audio route owns call focus. A transport connection alone is insufficient. */
 internal class ConnectCallAudioGate {
     var focus = false; private set
     var remote = false

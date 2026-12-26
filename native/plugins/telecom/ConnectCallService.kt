@@ -42,7 +42,13 @@ class ConnectCallService : Service() {
             })
         }
         }
+        fun legacyAppAudio(context:Context)=ConnectLegacyCallPolicy.useAppAudio(
+            Build.VERSION.SDK_INT,
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
+            context.packageManager.hasSystemFeature("android.software.telecom"),
+            context.packageManager.hasSystemFeature("android.software.connectionservice"))
         fun owns(id: String) = instance?.machine?.let { it.id.equals(id,ignoreCase=true) && !it.terminal() } == true
+        fun acceptsTelecomConnection(id:String)=owns(id)&&instance?.appAudio==false
         fun presentationReady(id:String)=instance?.let{owns(id)&&(!it.incoming||it.machine.phase !in listOf(ConnectCallState.Phase.PRESENTING,ConnectCallState.Phase.INCOMING)||it.incomingAlerts.canPresent(id))}==true
         fun snapshot(): JSONObject = instance?.let { if (it.machine.terminal()) JSONObject(last.toString()) else it.view() } ?: JSONObject(last.toString())
         fun action(context: Context, action: String, id: String = "", conversation: String = "", name: String = "", peer: String = "", route: Int = 0): Boolean {
@@ -62,17 +68,17 @@ class ConnectCallService : Service() {
             return try { context.startForegroundService(intent); true }
             catch (_: Exception) { if(action=="incoming")incomingGate.retry(id,SystemClock.elapsedRealtime());ConnectCallDiagnostics.event(context,id,"service","denied","FOREGROUND_START"); false }
         }
-        fun showIncomingUi(id:String){instance?.handler?.post{instance?.presentIncoming(id,"ON_SHOW_INCOMING_CALL_UI")}}
+        fun showIncomingUi(id:String){instance?.handler?.post{instance?.let{if(!it.appAudio)it.presentIncoming(id,"ON_SHOW_INCOMING_CALL_UI")}}}
         fun silenceIncoming(id:String){instance?.handler?.post{instance?.let{if(owns(id)){it.incomingAlerts.silence(id);it.sounds.stopIncoming("TELECOM_SILENCE");ConnectCallDiagnostics.event(it,id,"telecom","INCOMING_SILENCED")}}}}
         fun restorePresentation(id:String) { instance?.handler?.post { instance?.let { s ->
             if(owns(id)&&s.incoming&&s.machine.phase==ConnectCallState.Phase.INCOMING){s.showNotification();ConnectCallScreen.restore(s,"DEVICE_UNLOCKED")}
         } } }
         fun telecomFocus(id:String,available:Boolean,released:(()->Unit)?=null) { val s=instance
             if(s==null){released?.invoke();return}
-            s.handler.post { try{if(s.machine.id==id&&!s.machine.terminal())try{s.applyFocus(available)}catch(error:Exception){s.failedOperation(error,"adm-create","TELECOM_AUDIO")}}finally{released?.invoke()} }
+            s.handler.post { try{if(s.machine.id==id&&!s.machine.terminal()&&!s.appAudio)try{s.applyFocus(available)}catch(error:Exception){s.failedOperation(error,"adm-create","TELECOM_AUDIO")}}finally{released?.invoke()} }
         }
         fun audioState(id: String, state: CallAudioState) { instance?.handler?.post { instance?.applyAudioState(id, state) } }
-        fun telecomFailed(id: String) { instance?.handler?.post { val s = instance; if (s != null && s.machine.id == id) s.end(ConnectCallState.Phase.FAILED, "Аудиоустройство занято",source="TELECOM") } }
+        fun telecomFailed(id: String) { instance?.handler?.post { val s = instance; if (s != null && s.machine.id == id && !s.appAudio) s.end(ConnectCallState.Phase.FAILED, "Аудиоустройство занято",source="TELECOM") } }
         fun pending(context: Context, action: String, id: String): PendingIntent =
             if (action == "answer") ConnectCallScreen.pending(context,id,true)
             else PendingIntent.getService(context, (action + id).hashCode(), Intent(context, ConnectCallService::class.java).putExtra("action", action).putExtra("id", id.lowercase()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -103,6 +109,38 @@ class ConnectCallService : Service() {
     private var operationId = ""
     private val incomingAlerts=ConnectIncomingAlerts()
     private var microphoneService=false
+    @Volatile private var appAudio=false
+    private var appAudioOwner:ConnectAppCallAudio?=null
+    private fun legacyAppAudio()=legacyAppAudio(this)
+    private fun beginAppAudio():Boolean = try { startAppAudio() } catch(error:Exception){
+        ConnectCallDiagnostics.exception(this,machine.id,"focus","APP_AUDIO_START_FAILED",error);false
+    }
+    private fun startAppAudio():Boolean {
+        if(!appAudio)return true
+        val audio=appAudioOwner?:return false
+        val generation=machine.revision
+        if(!audio.acquire{change->
+            if(!appAudio||!valid(generation))return@acquire
+            try{
+                when(change){
+                    AudioManager.AUDIOFOCUS_GAIN -> if(audio.ownsMode())applyFocus(true)else end(ConnectCallState.Phase.FAILED,"Аудиоустройство занято",source="APP_AUDIO_MODE_LOST")
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> applyFocus(false)
+                    AudioManager.AUDIOFOCUS_LOSS -> {applyFocus(false);end(ConnectCallState.Phase.FAILED,"Аудиоустройство занято",source="APP_AUDIO_FOCUS_LOST")}
+                }
+            }catch(error:Exception){failedOperation(error,"adm-create","APP_AUDIO_FOCUS")}
+        })return false
+        supportedRoutes=audio.routes()
+        val preferred=audio.preferred(supportedRoutes)
+        if(!audio.select(preferred))return false
+        route=preferred
+        ConnectCallDiagnostics.event(this,machine.id,"focus","GAIN","APP_AUDIO")
+        applyFocus(true)
+        return true
+    }
+    private fun releaseAppAudio(){
+        val audio=appAudioOwner;appAudioOwner=null;appAudio=false
+        audio?.release()
+    }
     private val mediaEvidence = ConnectCallMediaEvidence()
     private var statsPending = false
     private var networkEvidenceLogged=false
@@ -145,7 +183,7 @@ class ConnectCallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate(); instance = this
-        try{ConnectCallConnectionService.account(this);ConnectCallDiagnostics.event(this,"","telecom","registered")}catch(_:Exception){ConnectCallDiagnostics.event(this,"","telecom","failed","REGISTER")}
+        if(!legacyAppAudio())try{ConnectCallConnectionService.account(this);ConnectCallDiagnostics.event(this,"","telecom","registered")}catch(_:Exception){ConnectCallDiagnostics.event(this,"","telecom","failed","REGISTER")}
         ConnectCallSession.network.execute { retryPendingFinishes() }
         ConnectCallScreen.install(application)
         sounds = ConnectCallAudio(this){if(incoming&&!machine.terminal()){publish();if(incomingAlerts.canPresent(machine.id))showNotification()}}
@@ -190,13 +228,17 @@ class ConnectCallService : Service() {
         worker.execute { try {
             val user=ConnectCallSession.owner(this)
             val item=JSONArray(ConnectCallSession.api(this,"/supabase/rest/v1/connect_calls?id=eq.$id&select=caller_id,callee_id,status&limit=1")).optJSONObject(0)
-            if(item!=null&&item.optString("status")=="active"&&user in listOf(item.optString("caller_id"),item.optString("callee_id")))finishServer(id,"failed",user)
+            // After process restart we cannot prove ownership of a callee answer.
+            if(item!=null&&item.optString("status")=="active"&&user==item.optString("caller_id"))finishServer(id,"failed",user)
         }catch(_:Exception){}finally{handler.post{
             val p=getSharedPreferences("connect_incoming",0);if(p.getString("id","")==id)p.edit().remove("id").putLong("ended:$id",System.currentTimeMillis()).apply();stopIfIdle()
         }} }
     }
     private fun valid(token:Int)=!destroyed&&machine.valid(token)&&callEpoch==ConnectCallSession.epoch
     private fun resetCallPresentation(){
+        releaseAppAudio()
+        appAudio=legacyAppAudio()
+        if(appAudio)appAudioOwner=ConnectAppCallAudio(this,handler)
         muted=false;telecomMuted=false;route=CallAudioState.ROUTE_EARPIECE;supportedRoutes=CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER
         microphoneService=false;ringDeadline=0;remoteAudio=false;recording=false;playout=false;incomingAlerts.close();lastReadiness="";audioGate.reset();mediaEvidence.reset();statsPending=false;networkEvidenceLogged=false
     }
@@ -226,10 +268,12 @@ class ConnectCallService : Service() {
                     setupAt=SystemClock.elapsedRealtime();activeAt=0;lostAt=0;ringDeadline=window!!.deadline
                     incomingGate.owned(id)
                     holdWake();publish();if(!telecom(true))return@post
-                    val presenting=machine.phase;machine.ringing();transition(presenting,"WAITING_TELECOM_UI")
-                    publish();ConnectCallDiagnostics.event(this,id,"presentation","WAITING_TELECOM_UI");ConnectCallIngress.acknowledge(this,id);resolveProfile(peerId);startTick()
+                    val presenting=machine.phase;machine.ringing();transition(presenting,if(appAudio)"APP_AUDIO_UI" else "WAITING_TELECOM_UI")
+                    publish();ConnectCallDiagnostics.event(this,id,"presentation",if(appAudio)"APP_AUDIO_UI" else "WAITING_TELECOM_UI")
+                    if(appAudio)presentIncoming(id,"APP_AUDIO")
+                    ConnectCallIngress.acknowledge(this,id);resolveProfile(peerId);startTick()
                     val generation=machine.revision
-                    handler.postDelayed({if(valid(generation)&&machine.phase==ConnectCallState.Phase.INCOMING&&!incomingAlerts.canPresent(id))ConnectCallDiagnostics.event(this,id,"telecom","UI_CALLBACK_PENDING","SYSTEM_UI_OR_PENDING")},2500)
+                    handler.postDelayed({if(!appAudio&&valid(generation)&&machine.phase==ConnectCallState.Phase.INCOMING&&!incomingAlerts.canPresent(id))ConnectCallDiagnostics.event(this,id,"telecom","UI_CALLBACK_PENDING","SYSTEM_UI_OR_PENDING")},2500)
                 }
             }catch(error:Exception){handler.post{
                 if(!destroyed){
@@ -251,6 +295,9 @@ class ConnectCallService : Service() {
         val before=machine.phase;val token = machine.begin(operationId, false);transition(before,"USER_DIAL")
         setupAt = SystemClock.elapsedRealtime()
         try{microphoneForeground()}catch(_:Exception){end(ConnectCallState.Phase.FAILED,"Android не разрешил фоновую аудиосессию");return}
+        if(appAudio&&!beginAppAudio()){
+            end(ConnectCallState.Phase.FAILED,"Аудиоустройство занято",source="APP_AUDIO_FOCUS");return
+        }
         holdWake(); publish(); showNotification()
         startTick()
         network(token, {
@@ -299,6 +346,9 @@ class ConnectCallService : Service() {
         }
         accepting=true;val before=machine.phase;machine.answering();transition(before,"USER_ANSWER");setupAt = SystemClock.elapsedRealtime()
         try{microphoneForeground()}catch(_:Exception){end(ConnectCallState.Phase.FAILED,"Android не разрешил фоновую аудиосессию");return}
+        if(appAudio&&!beginAppAudio()){
+            end(ConnectCallState.Phase.FAILED,"Аудиоустройство занято",source="APP_AUDIO_FOCUS");return
+        }
         publish(); showNotification()
         val token = machine.revision; val id = machine.id
         network(token, {
@@ -319,6 +369,7 @@ class ConnectCallService : Service() {
                       gathered(token,connection,answer) { submittedAnswer ->
                         machine.submitAnswer(submittedAnswer.description)
                         val acceptingOwner = owner
+                        val acceptingWitness = machine.answerFingerprint()
                         network(token, {
                             try { JSONObject(ConnectCallSession.api(this, "/supabase/rest/v1/rpc/connect_answer_audio_call", JSONObject().put("p_call_id", id).put("p_answer", JSONObject().put("type", "answer").put("sdp", submittedAnswer.description)))) }
                             catch (error: Exception) {
@@ -328,7 +379,7 @@ class ConnectCallService : Service() {
                                 else throw error
                             }
                         }, orphan = { accepted ->
-                            if(accepted.optJSONObject("answer")?.optString("sdp")==submittedAnswer.description)finishServer(id,"hangup",acceptingOwner)
+                            if(accepted.optJSONObject("answer")?.optString("sdp")==submittedAnswer.description)finishServer(id,"hangup",acceptingOwner,expectedAnswerHash=acceptingWitness,guardOwner=true)
                         }) { accepted -> row=accepted;accepting=false;val before=machine.phase;machine.answered();ConnectCallConnectionService.answered(machine.id);transition(before,"SERVER_ANSWERED");publish();sync() }
                       }
                     }, answer)
@@ -564,6 +615,14 @@ class ConnectCallService : Service() {
         }
     }
     private fun telecom(isIncoming: Boolean):Boolean {
+        // Selected from advertised device capabilities before requesting Telecom:
+        // never switch after a framework denial or failed ConnectionService callback.
+        if(appAudio){
+            val available=if(isIncoming)appAudioOwner?.idle()==true else appAudioOwner?.ownsMode()==true&&focusAvailable
+            if(!available){end(ConnectCallState.Phase.FAILED,"Аудиоустройство занято",source="APP_AUDIO_UNAVAILABLE");return false}
+            ConnectCallDiagnostics.event(this,machine.id,"telecom","APP_AUDIO_LEGACY_TABLET")
+            return true
+        }
         try {
             val manager = getSystemService(TelecomManager::class.java); val account = ConnectCallConnectionService.account(this)
             val extras = Bundle().apply { putString("connectCallId", machine.id); putString("connectName", name) }
@@ -577,7 +636,7 @@ class ConnectCallService : Service() {
     private fun applyFocus(available:Boolean){
         val before=machine.phase
         audioGate.focus(available)
-        ConnectCallDiagnostics.event(this,machine.id,"focus",if(available)"GAIN" else "TRANSIENT","TELECOM")
+        ConnectCallDiagnostics.event(this,machine.id,"focus",if(available)"GAIN" else "TRANSIENT",if(appAudio)"APP_AUDIO" else "TELECOM")
         if(!available){
             if(ConnectCallAlertPolicy.keepIncomingOnFocusLoss(machine.phase,incoming))ConnectCallDiagnostics.event(this,machine.id,"signals","UNCHANGED","RINGING_FOCUS_INDEPENDENT")
             else sounds.stopTone("TELECOM_FOCUS_LOST")
@@ -588,7 +647,7 @@ class ConnectCallService : Service() {
         updateReadiness(before)
     }
     private fun applyAudioState(id: String, state: CallAudioState) {
-        if (id != machine.id || machine.terminal()) return
+        if (id != machine.id || machine.terminal() || appAudio) return
         route = state.route; supportedRoutes = state.supportedRouteMask
         if(telecomMuted!=state.isMuted){telecomMuted=state.isMuted;muted=state.isMuted};local?.setEnabled(focusAvailable&&!muted); sounds.route(route,ConnectProximityOwner.eligible(route,machine.phase.name,machine.connectedOnce)); publish()
     }
@@ -599,6 +658,10 @@ class ConnectCallService : Service() {
     }
     private fun selectRoute(selected: Int) {
         if (selected and supportedRoutes == 0) return
+        if(appAudio){
+            if(!focusAvailable||appAudioOwner?.select(selected)!=true)return
+            route=selected;sounds.route(route,ConnectProximityOwner.eligible(route,machine.phase.name,machine.connectedOnce));publish();return
+        }
         val connection = ConnectCallConnectionService.get(machine.id)
         if (connection != null) connection.setAudioRoute(selected)
         else getSystemService(AudioManager::class.java).isSpeakerphoneOn = selected == CallAudioState.ROUTE_SPEAKER
@@ -635,7 +698,7 @@ class ConnectCallService : Service() {
         if(guarded)body.put("p_answer_sha256",item.optString("answerHash").takeIf{it.isNotEmpty()}?:JSONObject.NULL)
         val response=JSONObject(ConnectCallSession.api(this,"/supabase/rest/v1/rpc/"+if(guarded)"connect_finish_owned_audio_call" else "connect_finish_audio_call",body,expectedOwner=item.getString("owner")))
         // An active response means another device owns the answer: never send its end push.
-        if(response.optString("status") !in listOf("ringing","active"))try{ConnectCallSession.api(this,"/api/push/call/end",JSONObject().put("callId",id),expectedOwner=item.getString("owner"))}catch(_:Exception){}
+        if(response.optString("status") in listOf("ended","declined","missed","busy","failed"))try{ConnectCallSession.api(this,"/api/push/call/end",JSONObject().put("callId",id),expectedOwner=item.getString("owner"))}catch(_:Exception){}
     }
     private fun finishServer(id: String, reason: String, user: String = owner, expectedAnswerHash:String?=null,guardOwner:Boolean=false) {
         if (id.isEmpty()) return
@@ -652,7 +715,6 @@ class ConnectCallService : Service() {
     private fun end(result: ConnectCallState.Phase, problem: String = "", notifyServer: Boolean = true,source:String="EXCEPTION") {
         val id = row?.optString("id") ?: ""
         ConnectCallIngress.acknowledge(this,machine.id)
-        val acceptedHere = row?.optString("status")=="active" && machine.ownsAnswer(row?.optJSONObject("answer")?.optString("sdp"))
         val finishWitness = if(incoming)machine.answerFingerprint() else null
         val before=machine.phase
         if (!machine.end(result)) { stopIfIdle(); return }
@@ -665,7 +727,7 @@ class ConnectCallService : Service() {
             "SIGNALS_FOCUS" to {sounds.release(source)},
             "PEER_CLOSE" to {peer?.close();Unit},"PEER_DISPOSE" to {peer?.dispose();Unit},
             "LOCAL_TRACK" to {local?.dispose();Unit},"AUDIO_SOURCE" to {this.source?.dispose();Unit},
-            "FACTORY" to {factory?.dispose();Unit},"AUDIO_DEVICE" to {device?.release();Unit},
+            "FACTORY" to {factory?.dispose();Unit},"AUDIO_DEVICE" to {device?.release();Unit},"APP_AUDIO_FOCUS" to {releaseAppAudio()},
             "WAKE_LOCK" to {if(wake?.isHeld==true)wake?.release();Unit},
             "TELECOM" to {ConnectCallConnectionService.close(machine.id,if(result==ConnectCallState.Phase.DECLINED)DisconnectCause.REJECTED else DisconnectCause.LOCAL)}
         ))
@@ -679,7 +741,7 @@ class ConnectCallService : Service() {
         sequence++
         last = view().put("notice", problem.ifBlank { when (result) { ConnectCallState.Phase.BUSY -> "Собеседник занят"; ConnectCallState.Phase.DECLINED -> "Звонок отклонён"; ConnectCallState.Phase.MISSED -> "Пропущенный входящий";ConnectCallState.Phase.NO_ANSWER->"Без ответа"; ConnectCallState.Phase.FAILED -> "Не удалось установить аудиосоединение"; ConnectCallState.Phase.CANCELLED -> "Вызов отменён"; else -> "" } })
         notifyObserver(last)
-        if (notifyServer) finishServer(id, ConnectCallErrors.reason(result),expectedAnswerHash=finishWitness,guardOwner=incoming&&!acceptedHere&&result !in listOf(ConnectCallState.Phase.DECLINED,ConnectCallState.Phase.BUSY,ConnectCallState.Phase.MISSED))
+        if (notifyServer && !(incoming && finishWitness==null && result==ConnectCallState.Phase.FAILED)) finishServer(id, ConnectCallErrors.reason(result),expectedAnswerHash=finishWitness,guardOwner=incoming&&result !in listOf(ConnectCallState.Phase.DECLINED,ConnectCallState.Phase.BUSY,ConnectCallState.Phase.MISSED))
         stopForeground(STOP_FOREGROUND_REMOVE); getSystemService(NotificationManager::class.java).cancel(NOTIFICATION);getSystemService(NotificationManager::class.java).cancel(BOOTSTRAP_NOTIFICATION); val revision = machine.revision; handler.postDelayed({ if (machine.terminal() && machine.revision == revision && verifying.isEmpty()) stopSelf() }, 250)
     }
     private fun view(): JSONObject {
@@ -767,6 +829,6 @@ class ConnectCallService : Service() {
     override fun onDestroy() {
         destroyed = true
         if (!machine.terminal() && machine.phase != ConnectCallState.Phase.IDLE) end(ConnectCallState.Phase.FAILED, "Служба вызова остановлена")
-        handler.removeCallbacksAndMessages(null); sounds.release("SERVICE_DESTROYED"); worker.shutdownNow(); if (instance === this) instance = null; super.onDestroy()
+        handler.removeCallbacksAndMessages(null); try{sounds.release("SERVICE_DESTROYED")}finally{try{releaseAppAudio()}catch(_:Exception){}}; worker.shutdownNow(); if (instance === this) instance = null; super.onDestroy()
     }
 }

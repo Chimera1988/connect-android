@@ -44,7 +44,9 @@ class ConnectCallSetupActivity:Activity(){
             text(if(notifications.canUseFullScreenIntent())"Входящий на блокировке: полноэкранный показ разрешён" else "Полноэкранный показ отключён. Пока доступно уведомление с кнопками.")
             if(!notifications.canUseFullScreenIntent())button("Разрешить экран входящего звонка"){settings(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:$packageName")))}
         }
-        try{
+        if(ConnectCallService.legacyAppAudio(this)){
+            text("Режим совместимости: звонки Connect без системного Telecom")
+        }else try{
             val telecom=getSystemService(android.telecom.TelecomManager::class.java)
             val handle=ConnectCallConnectionService.account(this)
             text(if(telecom.getPhoneAccount(handle)!=null)"Android Telecom: учётная запись зарегистрирована" else "Android Telecom: регистрация не подтверждена")

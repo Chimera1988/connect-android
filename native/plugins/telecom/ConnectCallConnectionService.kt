@@ -36,7 +36,7 @@ class ConnectCallConnectionService : ConnectionService() {
     }
     private fun create(request: ConnectionRequest, incoming: Boolean): Connection {
         val id = callId(request)
-        if (id.isEmpty() || !ConnectCallService.owns(id)) return Connection.createFailedConnection(DisconnectCause(DisconnectCause.CANCELED))
+        if (id.isEmpty() || !ConnectCallService.acceptsTelecomConnection(id)) return Connection.createFailedConnection(DisconnectCause(DisconnectCause.CANCELED))
         val connection = object : Connection() {
             override fun onAnswer() { ConnectCallService.action(this@ConnectCallConnectionService, "answer", id) }
             override fun onAnswer(videoState: Int) { onAnswer() }

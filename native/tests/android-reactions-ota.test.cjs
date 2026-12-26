@@ -26,8 +26,8 @@ test('Android calls the same reaction store without modifying the OTA runtime', 
   assert.equal(nextReaction(groups,'👍'),null);
   assert.equal(nextReaction(groups,'🔥'),'🔥');
   const app=JSON.parse(read('app.json')).expo;
-  assert.equal(app.android.versionCode,28);
-  assert.equal(app.runtimeVersion,'connect-android-ota-v3-sdk58');
+  assert.equal(app.android.versionCode,29);
+  assert.equal(app.runtimeVersion,'connect-android-ota-v4-sdk58');
 });
 
 test('the packaged Android menu fits six touch targets on a 320px WebView', {timeout:30000}, async()=>{
